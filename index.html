@@ -190,6 +190,14 @@ h1 .of{font-size:.45em;font-weight:500;color:rgb(255 255 255/.75);letter-spacing
 .word.sm{font-size:clamp(30px,7vw,46px)}
 .gap{color:var(--blue);letter-spacing:.1em}
 code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:.9em}
+
+/* App bar: sticky tab strip under the phone's status bar (safe areas matter when installed full-screen on iPhone) */
+body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-inset-top);background:var(--band);z-index:31}
+.appbar{position:sticky;top:env(safe-area-inset-top);z-index:30;background:var(--band);color:#fff;padding:8px max(5vw,16px);border-bottom:1px solid rgb(255 255 255/.18)}
+.appbar .tabs{margin:0 auto;padding:0;border:0;max-width:1140px}
+.tabs .tab{display:inline-flex;align-items:center;justify-content:center;min-height:36px;line-height:1;padding:0 14px}
+@media(max-width:600px){.tabs .tab{padding:0 10px;font-size:14px}.tabs{gap:2px;justify-content:space-between}}
 </style>
 </head>
 <body>
@@ -692,7 +700,7 @@ const rowBar=(label,pct,val)=>`<div class="r"><span>${label}</span><div class="b
 function letters(){view='home';clearInterval(tick);const due=dueKeys().length,st=streak(),any=Object.keys(P.items).length,rd=ready();
  const sub=!any?'Your first test introduces four letters one at a time, then tests you on them until they stick.':rd?`Next test unlocks 4 new letters: <bdi class="ar">${L.slice(P.u,P.u+4).map(l=>l.c).join(' ')}</bdi>`:due?`${due} item${due>1?'s':''} due for review, weakest first.`:'Nothing due right now. A test keeps your weakest items sharp.';
  const hist=P.hist.filter(h=>h.m in LETM).slice(-8).reverse(),cats=Object.entries(P.ty).filter(([c])=>LETCATS.includes(c)),tc=topConf();
- app.innerHTML=`<header class="band"><div class="wrap">${navHTML()}<div class="hero">
+ app.innerHTML=`${navHTML()}<header class="band"><div class="wrap"><div class="hero">
  <div class="h-text"><h1>Letters <span class="ar">حُرُوف</span></h1><p class="sub">Learn the Arabic alphabet by being tested on it. Anything you miss comes back until you get it right.</p></div>
  <div class="h-wall"><div class="wall">${[...ORDER].map(c=>{const b=box('L:'+c),lk=L.indexOf(byC[c])>=P.u;return`<button class="tile ar${b>=3?' hi':''}${lk?' lock':''}" style="--p:${[0,18,38,58,80,100][b]}%" data-a="letter" data-c="${c}" aria-label="${byC[c].n}${lk?', locked':''}">${c}</button>`}).join('')}</div>
  <p class="legend">Read right to left. Tiles fill with saffron as letters become solid; faded tiles are still locked. Tap one for its forms and sound.</p></div>
@@ -710,7 +718,7 @@ const SECS=[['today','Today'],['letters','Letters'],['words','Words'],['grammar'
 let sec=(location.hash||'').slice(1);if(!SECS.some(s=>s[0]===sec))sec='today';
 const STAGES=[['Reading fluency and first words',150,'Read vowelled words fast, sun and moon letters, gender with <bdi class="ar">ة</bdi>, pronouns, this/that, sentences with no “is”, questions with <bdi class="ar">هَلْ</bdi> and <bdi class="ar">مَا</bdi>.'],['Core grammar',450,'Possessives, plurals, the iḍāfa construction, present-tense verbs.'],['Verbs, roots and news',750,'Past tense, root patterns, numbers, news vocabulary.'],['Reading headlines',800,'Real headlines, unvowelled text, gist of short news items.']];
 const GATE1='Read 20 vowelled words in 90 seconds at 90% or better, then recall words at 85% or better.';
-function navHTML(){return`<nav class="tabs" aria-label="Sections"><span class="brand">Harf <span class="ar">حرف</span></span>${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}</button>`).join('')}</nav>`}
+function navHTML(){return`<div class="appbar"><nav class="tabs wrap" aria-label="Sections"><span class="brand">Harf <span class="ar">حرف</span></span>${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}</button>`).join('')}</nav></div>`}
 function go(s){sec=s;try{history.replaceState(null,'','#'+s)}catch(e){}home();window.scrollTo(0,0)}
 const TOKEN_URL='https://github.com/settings/personal-access-tokens/new?name=Harf+sync&description=Lets+the+Harf+Arabic+app+save+your+progress+to+a+secret+gist.&expires_in=none&gists=write';
 function syncPage(){view='home';const on=!!gTok;
@@ -726,7 +734,7 @@ function syncPage(){view='home';const on=!!gTok;
  <h2 style="margin-top:28px">Voice</h2><p class="lead">Letters and 31 words use native recordings. Everything else uses your device’s Arabic voice: ${voice()?`<b>${voice().name}</b>.`:'<b>none found</b>. On iPhone add one in Settings, Accessibility, Spoken Content, Voices, Arabic. On Windows add Arabic speech in Settings, Time and language, Speech.'}</p></div></section>${footHTML()}</div></main>`;
  const f=$('#impf');if(f)f.onchange=()=>{const file=f.files[0];if(file)file.text().then(importProgress)}}
 function home(){clearTimeout(timerQ);clearInterval(tick);({today,letters,words,grammar,tests,sync:syncPage}[sec]||today)()}
-function band(title,ar,sub,statsArr,cta){return`<header class="band"><div class="wrap">${navHTML()}<div class="hero2"><div><h1>${title} <span class="ar">${ar}</span></h1><p class="sub">${sub}</p></div>
+function band(title,ar,sub,statsArr,cta){return`${navHTML()}<header class="band"><div class="wrap"><div class="hero2"><div><h1>${title} <span class="ar">${ar}</span></h1><p class="sub">${sub}</p></div>
  <div><div class="stats">${statsArr.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>${cta||''}<p class="sync" id="sync">${syncMsg}</p></div></div></div></header>`}
 const modeCards=list=>`<div class="modes">${list.map(([id,t,d,ar,e])=>`<button class="mode" data-a="mode" data-m="${id}"><b>${t}</b><span class="ar" aria-hidden="true">${ar}</span><small>${d}</small>${e?`<em>${e}</em>`:''}</button>`).join('')}</div>`;
 const stage=()=>P.stage||1;

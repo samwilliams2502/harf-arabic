@@ -1,5 +1,5 @@
 // Harf service worker. Bump VERSION on every deploy so phones and laptops pick up the new files.
-const VERSION='harf-v1';
+const VERSION='harf-v2';
 const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png',
   'audio-words/aalam.mp3',
   'audio-words/amn.mp3',
