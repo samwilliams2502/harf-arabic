@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Harf Arabic</title>
 <meta name="description" content="Arabic alphabet, words and grammar trainer built around multiple-choice testing.">
-<meta name="theme-color" content="#1c3aa8">
+<meta name="theme-color" content="#0A0E17">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -13,9 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Harf">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600&family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE everyday study tool, calm and exact, like a well-set exam paper
    IDEA a Moroccan zellige wall: each letter a glazed tile that colours in as you pass tests
@@ -23,12 +21,12 @@
    COLOUR Majorelle blue band, white ground, saffron accent; green and red only for right and wrong
    TYPE Readex Pro for Latin text, Noto Naskh Arabic for Arabic
    LAYOUT laptop: header with title, stats and button left, tile wall right; modes in 3 columns. Phone: title, wall, button, modes */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0f26);--soft:light-dark(#f3f5fb,#10173a);--card:light-dark(#ffffff,#121a3f);--ink:light-dark(#0e1430,#eef1fb);--mute:light-dark(#5a6283,#a4acd0);--blue:light-dark(#2141b8,#7b94ff);--band:light-dark(#1c3aa8,#111a4e);--sun:#f2b705;--ok:light-dark(#0b7a46,#3ccb86);--bad:light-dark(#c22f2a,#ff6f66);--line:light-dark(#e2e6f1,#242d5e)}
+:root{color-scheme:dark;--bg:#0A0E17;--soft:#151D30;--card:#111726;--ink:#F8FAFC;--mute:#94A3B8;--faint:#64748B;--hi:#CBD5E1;--blue:#8FA3D9;--band:#0A0E17;--sun:#FBBF24;--ok:#34D399;--bad:#F87171;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.16)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--bg)}
-body{margin:0;color:var(--ink);font:16px/1.55 'Readex Pro',system-ui,sans-serif;overflow-x:clip}
-.ar{font-family:'Noto Naskh Arabic','Amiri','Geeza Pro',serif;direction:rtl;line-height:1.7;font-weight:400}
+body{margin:0;color:var(--ink);font:16px/1.55 'Plus Jakarta Sans','Inter',-apple-system,system-ui,sans-serif;overflow-x:clip}
+.ar{font-family:'IBM Plex Sans Arabic','Amiri','Geeza Pro',sans-serif;direction:rtl;line-height:1.7;font-weight:400}
 bdi.ar{direction:rtl;unicode-bidi:isolate}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px;border-radius:10px}
 button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
@@ -104,7 +102,7 @@ section{margin-bottom:44px}
 .opt{position:relative;background:var(--card);border:1px solid var(--line);padding:12px 14px;font-size:18px;font-weight:500;border-radius:12px;transition:border-color .12s,background .12s}
 .opt:hover{border-color:var(--blue);background:var(--soft)}
 .opt.ar{font-size:38px;line-height:1.4;padding:4px 10px}
-.opt .k{position:absolute;top:6px;left:8px;font:500 12px/1 'Readex Pro',sans-serif;color:var(--mute);direction:ltr}
+.opt .k{position:absolute;top:6px;left:8px;font:500 12px/1 'Plus Jakarta Sans',sans-serif;color:var(--mute);direction:ltr}
 @media(hover:none){.opt .k{display:none}}
 .opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 .opt.ok .k,.opt.bad .k{color:rgb(255 255 255/.8)}
@@ -170,7 +168,7 @@ h1 .of{font-size:.45em;font-weight:500;color:rgb(255 255 255/.75);letter-spacing
 .path li.now .num{background:var(--blue);color:#fff}.path li.past .num{background:var(--ok);color:#fff}
 .path small{display:block;color:var(--mute);font-size:13px;line-height:1.45;margin-top:2px}
 .chart{margin:12px 0 0}.chart svg{width:100%;height:auto;display:block;overflow:visible}
-.chart text{font:12px 'Readex Pro',sans-serif;fill:var(--mute)}.chart .grid{stroke:var(--line);stroke-width:1}
+.chart text{font:12px 'Plus Jakarta Sans',sans-serif;fill:var(--mute)}.chart .grid{stroke:var(--line);stroke-width:1}
 .chart .target{stroke:var(--sun);stroke-width:2;stroke-dasharray:6 5}.chart .tl{fill:var(--ink);font-weight:500}
 .chart .line{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .chart .pt circle{fill:var(--blue);stroke:var(--card);stroke-width:2;opacity:0}.chart .pt:hover circle,.chart .pt:last-child circle{opacity:1}
@@ -198,6 +196,116 @@ body::before{content:"";position:fixed;inset:0 0 auto 0;height:env(safe-area-ins
 .appbar .tabs{margin:0 auto;padding:0;border:0;max-width:1140px}
 .tabs .tab{display:inline-flex;align-items:center;justify-content:center;min-height:36px;line-height:1;padding:0 14px}
 @media(max-width:600px){.tabs .tab{padding:0 10px;font-size:14px}.tabs{gap:2px;justify-content:space-between}}
+
+/* ===== Redesign (Dec 2026): midnight glass, warm gold. Overrides the base rules above. ===== */
+html,body{background:#0A0E17}
+h1,h2,h3,b{color:#F8FAFC}
+.lead{font-size:13px;color:var(--mute)}
+h2{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.band{position:relative;background:var(--bg);background-image:none;color:var(--ink);padding:clamp(16px,3vw,40px) max(4vw,16px) 8px;isolation:isolate}
+.band::before{content:"";position:absolute;inset:0 0 auto 0;height:420px;z-index:-1;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='white' stroke-opacity='.035' stroke-width='1.2'%3E%3Cpath d='M32 6l7.5 18.5L58 32l-18.5 7.5L32 58l-7.5-18.5L6 32l18.5-7.5z'/%3E%3Crect x='18' y='18' width='28' height='28' transform='rotate(45 32 32)'/%3E%3Crect x='18' y='18' width='28' height='28'/%3E%3C/g%3E%3C/svg%3E");-webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.9) 40%,transparent 100%);mask-image:linear-gradient(to bottom,rgba(0,0,0,.9) 40%,transparent 100%)}
+.glass{max-width:1120px;margin:0 auto;padding:28px 36px;border-radius:16px;border:1px solid rgba(255,255,255,.08);background:radial-gradient(circle at 75% 35%,rgba(245,166,35,.10),transparent 55%),rgba(20,27,45,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+/* nav inside the card */
+.appbar{position:static;background:none;padding:0 0 20px;margin:0 0 28px;border-bottom:1px solid rgba(255,255,255,.06);color:var(--ink)}
+.appbar .tabs{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:none;margin:0;padding:0;border:0;overflow:visible}
+.tablist{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.tablist::-webkit-scrollbar{display:none}
+.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;letter-spacing:-.02em;color:#F8FAFC;padding:0;margin:0}
+.brand .ar{color:var(--sun);font-size:20px;letter-spacing:0}
+.emb{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.25);color:#FBBF24}
+.tabs .tab{color:#CBD5E1;font-size:14px;font-weight:500;padding:6px 16px;min-height:34px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;line-height:1;transition:color .15s,background .15s}
+.tabs .tab:hover{color:#fff;background:rgba(255,255,255,.06)}
+.tabs .tab.on{background:#F8FAFC;color:#0A0E17;font-weight:600}
+/* hero */
+.hero2{display:grid;gap:24px 48px}
+@media(min-width:880px){.hero2{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:center}}
+h1{font-size:clamp(34px,5vw,46px);font-weight:700;letter-spacing:-.03em;color:#F8FAFC;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+h1 .of{font-size:18px;font-weight:500;color:var(--mute);letter-spacing:0}
+h1 .ar{font-size:36px;font-weight:600;color:var(--sun);margin:0;letter-spacing:0;line-height:1.3}
+.sub{color:var(--mute);font-size:16px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:24px;margin:0 0 22px}
+.stats>div,.stats>div:first-child{padding:0;border:0}
+.stats b{font-size:28px;font-weight:700;color:#F8FAFC;font-variant-numeric:tabular-nums;line-height:1.1}
+.stats span{font-size:12px;color:var(--mute);display:block;margin-top:4px}
+.btn{background:#1A2238;color:var(--ink);border:1px solid var(--line2);border-radius:10px}
+.btn:hover{filter:none;background:#212B45}
+.btn.ghost{background:transparent;border:1px solid var(--line2);color:var(--ink)}
+.btn.ghost:hover{background:rgba(255,255,255,.04)}
+.btn.sun{background:linear-gradient(135deg,#FBBF24 0%,#D97706 100%);color:#0B0F19;font-weight:600;border:0;box-shadow:0 8px 24px -4px rgba(245,158,11,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.btn.sun:hover{filter:brightness(1.05);background:linear-gradient(135deg,#FBBF24 0%,#D97706 100%)}
+.btn.big{font-size:16px;padding:12px 24px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.btn.sun.big::before{content:"";width:0;height:0;border-left:10px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
+.cta{gap:12px 18px}
+.cta .next{font-size:13px;color:#CBD5E1}
+.sync{font-size:11.5px;color:var(--faint);margin-top:14px}
+/* sections */
+main{padding:32px max(4vw,16px) 64px}
+main>.wrap{max-width:1120px}
+section{margin-bottom:40px}
+.two>div{border-top:0;padding-top:0}
+.two{gap:32px 36px}
+.two.match>div{display:flex;flex-direction:column}
+.chartwrap{flex:1;display:flex;flex-direction:column;margin-top:12px}
+.steps{gap:12px}
+.step,.mode,.wl,.card,.opt,.say{background:#111726;border:1px solid rgba(255,255,255,.07);transition:border-color .15s,background .15s}
+.step:hover,.mode:hover,.wl:hover,.opt:hover,.say:hover{border-color:rgba(255,255,255,.16);background:#151D30}
+.step{padding:16px 20px;gap:14px;grid-template-columns:20px minmax(0,1fr);border-radius:12px}
+.step i{width:20px;height:20px;border:1.5px solid #475569;font-size:12px}
+.step.next{border-color:rgba(245,166,35,.35);background:linear-gradient(rgba(245,166,35,.04),rgba(245,166,35,.04)),#111726}
+.step.next:hover{border-color:rgba(245,166,35,.55)}
+.st{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.st b{font-size:15px;font-weight:600}
+.pill{font-style:normal;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(148,163,184,.12);color:#94A3B8;line-height:1.5}
+.pill.amber{background:rgba(251,191,36,.14);color:#FBBF24}
+.step .desc{display:block;font-size:13px;color:var(--mute);margin-top:4px;line-height:1.5}
+.chartcard{flex:1;min-height:220px;position:relative;border-radius:12px;border:1px solid rgba(255,255,255,.07);background:#111726;padding:20px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.empty-chart{background-color:#111726;background-image:repeating-linear-gradient(0deg,transparent 0 39px,rgba(255,255,255,.06) 39px 40px),repeating-linear-gradient(90deg,transparent 0 59px,rgba(255,255,255,.04) 59px 60px)}
+.empty-chart p{margin:0 auto 48px;max-width:22em;text-align:center;font-size:13.5px;color:#CBD5E1;position:relative}
+.empty-chart .ghost{position:absolute;left:20px;right:20px;bottom:44px;width:calc(100% - 40px);height:80px}
+.empty-chart .ghost path{fill:none;stroke:rgba(251,191,36,.18);stroke-width:2;stroke-dasharray:5 6;vector-effect:non-scaling-stroke}
+.empty-chart .base{position:absolute;left:20px;right:20px;bottom:16px;display:flex;align-items:center;gap:10px}
+.empty-chart .base .bar{flex:1;height:4px;background:rgba(255,255,255,.06)}
+.empty-chart .base .bar i{background:var(--sun)}
+.empty-chart .base span{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.chartwrap>.chart{margin:0;border-radius:12px;border:1px solid rgba(255,255,255,.07);background:#111726;padding:16px}
+.path li{background:#111726;border:1px solid rgba(255,255,255,.07);opacity:.75}
+.path li.now{border:1px solid rgba(245,166,35,.35);background:linear-gradient(rgba(245,166,35,.04),rgba(245,166,35,.04)),#111726}
+.path li.now .num{background:var(--sun);color:#0B0F19}.path .num{background:#1E2740}
+.bar{background:rgba(255,255,255,.07)}.bar i{background:var(--blue)}
+.mode .ar{color:var(--sun)}.mode em{color:var(--sun)}
+.mode b{font-size:16px}.mode small{font-size:13px}
+.empty{font-size:13px}
+.foot{font-size:12.5px;color:var(--faint);border-top:1px solid rgba(255,255,255,.06)}
+.foot a{color:var(--mute)}
+a{color:#FBBF24}
+.card{border-radius:16px}
+.fb{background:#151D30}
+.note{background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.2)}
+.pairs>span,.forms div,.intro-list div{background:#151D30}
+.tile{border-color:rgba(255,255,255,.1);background:color-mix(in srgb,var(--sun) var(--p),rgba(255,255,255,.04))}
+.tile.hi{color:#0B0F19}
+.tbl>div,.rules details,.rev>div{border-top-color:rgba(255,255,255,.06)}
+.toast{background:#F8FAFC;color:#0A0E17}
+.filters input,.filters select,textarea,#tok{background:#111726!important;border:1px solid rgba(255,255,255,.1)!important;color:var(--ink)!important}
+.gap{color:var(--sun)}
+.ov{background:rgba(5,8,15,.7)}
+.meta .word,.meta .glyph,.glyph,.word{color:#F8FAFC}
+/* phone: pinned bar under the notch, single column */
+body::before{background:rgba(10,14,23,.92)}
+@media(max-width:879px){
+ .glass{padding:20px 18px}
+ .band{padding:12px 12px 4px}
+}
+@media(max-width:600px){
+ .band{padding-top:76px}
+ .appbar{position:fixed;top:env(safe-area-inset-top);left:0;right:0;z-index:30;margin:0;padding:14px 10px;background:rgba(10,14,23,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
+ .glass{-webkit-backdrop-filter:none;backdrop-filter:none}
+ .brand{display:none}
+ .tablist{width:100%;justify-content:space-between;gap:2px}
+ .tabs .tab{padding:8px 11px;min-height:40px;font-size:14.5px}
+ h1 .ar{font-size:30px}
+ .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stats b{font-size:22px}.stats span{font-size:11px}
+ .btn.big{width:100%}
+ .chartcard{min-height:200px}
+}
 </style>
 </head>
 <body>
@@ -700,7 +808,7 @@ const rowBar=(label,pct,val)=>`<div class="r"><span>${label}</span><div class="b
 function letters(){view='home';clearInterval(tick);const due=dueKeys().length,st=streak(),any=Object.keys(P.items).length,rd=ready();
  const sub=!any?'Your first test introduces four letters one at a time, then tests you on them until they stick.':rd?`Next test unlocks 4 new letters: <bdi class="ar">${L.slice(P.u,P.u+4).map(l=>l.c).join(' ')}</bdi>`:due?`${due} item${due>1?'s':''} due for review, weakest first.`:'Nothing due right now. A test keeps your weakest items sharp.';
  const hist=P.hist.filter(h=>h.m in LETM).slice(-8).reverse(),cats=Object.entries(P.ty).filter(([c])=>LETCATS.includes(c)),tc=topConf();
- app.innerHTML=`${navHTML()}<header class="band"><div class="wrap"><div class="hero">
+ app.innerHTML=`<header class="band"><div class="wrap glass">${navHTML()}<div class="hero">
  <div class="h-text"><h1>Letters <span class="ar">حُرُوف</span></h1><p class="sub">Learn the Arabic alphabet by being tested on it. Anything you miss comes back until you get it right.</p></div>
  <div class="h-wall"><div class="wall">${[...ORDER].map(c=>{const b=box('L:'+c),lk=L.indexOf(byC[c])>=P.u;return`<button class="tile ar${b>=3?' hi':''}${lk?' lock':''}" style="--p:${[0,18,38,58,80,100][b]}%" data-a="letter" data-c="${c}" aria-label="${byC[c].n}${lk?', locked':''}">${c}</button>`}).join('')}</div>
  <p class="legend">Read right to left. Tiles fill with saffron as letters become solid; faded tiles are still locked. Tap one for its forms and sound.</p></div>
@@ -718,7 +826,8 @@ const SECS=[['today','Today'],['letters','Letters'],['words','Words'],['grammar'
 let sec=(location.hash||'').slice(1);if(!SECS.some(s=>s[0]===sec))sec='today';
 const STAGES=[['Reading fluency and first words',150,'Read vowelled words fast, sun and moon letters, gender with <bdi class="ar">ة</bdi>, pronouns, this/that, sentences with no “is”, questions with <bdi class="ar">هَلْ</bdi> and <bdi class="ar">مَا</bdi>.'],['Core grammar',450,'Possessives, plurals, the iḍāfa construction, present-tense verbs.'],['Verbs, roots and news',750,'Past tense, root patterns, numbers, news vocabulary.'],['Reading headlines',800,'Real headlines, unvowelled text, gist of short news items.']];
 const GATE1='Read 20 vowelled words in 90 seconds at 90% or better, then recall words at 85% or better.';
-function navHTML(){return`<div class="appbar"><nav class="tabs wrap" aria-label="Sections"><span class="brand">Harf <span class="ar">حرف</span></span>${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}</button>`).join('')}</nav></div>`}
+const EMBLEM='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.6 4.2 4.8-1.1-1.1 4.8 4.2 2.6-4.2 2.6 1.1 4.8-4.8-1.1L12 22.5l-2.6-4.2-4.8 1.1 1.1-4.8L1.5 12l4.2-2.6-1.1-4.8 4.8 1.1z"/><circle cx="12" cy="12" r="3.2" fill="#111726"/></svg>';
+function navHTML(){return`<div class="appbar"><nav class="tabs" aria-label="Sections"><span class="brand"><i class="emb">${EMBLEM}</i>Harf <span class="ar">حرف</span></span><span class="tablist">${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}</button>`).join('')}</span></nav></div>`}
 function go(s){sec=s;try{history.replaceState(null,'','#'+s)}catch(e){}home();window.scrollTo(0,0)}
 const TOKEN_URL='https://github.com/settings/personal-access-tokens/new?name=Harf+sync&description=Lets+the+Harf+Arabic+app+save+your+progress+to+a+secret+gist.&expires_in=none&gists=write';
 function syncPage(){view='home';const on=!!gTok;
@@ -734,7 +843,7 @@ function syncPage(){view='home';const on=!!gTok;
  <h2 style="margin-top:28px">Voice</h2><p class="lead">Letters and 31 words use native recordings. Everything else uses your device’s Arabic voice: ${voice()?`<b>${voice().name}</b>.`:'<b>none found</b>. On iPhone add one in Settings, Accessibility, Spoken Content, Voices, Arabic. On Windows add Arabic speech in Settings, Time and language, Speech.'}</p></div></section>${footHTML()}</div></main>`;
  const f=$('#impf');if(f)f.onchange=()=>{const file=f.files[0];if(file)file.text().then(importProgress)}}
 function home(){clearTimeout(timerQ);clearInterval(tick);({today,letters,words,grammar,tests,sync:syncPage}[sec]||today)()}
-function band(title,ar,sub,statsArr,cta){return`${navHTML()}<header class="band"><div class="wrap"><div class="hero2"><div><h1>${title} <span class="ar">${ar}</span></h1><p class="sub">${sub}</p></div>
+function band(title,ar,sub,statsArr,cta){return`<header class="band"><div class="wrap glass">${navHTML()}<div class="hero2"><div><h1>${title} <span class="ar">${ar}</span></h1><p class="sub">${sub}</p></div>
  <div><div class="stats">${statsArr.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>${cta||''}<p class="sync" id="sync">${syncMsg}</p></div></div></div></header>`}
 const modeCards=list=>`<div class="modes">${list.map(([id,t,d,ar,e])=>`<button class="mode" data-a="mode" data-m="${id}"><b>${t}</b><span class="ar" aria-hidden="true">${ar}</span><small>${d}</small>${e?`<em>${e}</em>`:''}</button>`).join('')}</div>`;
 const stage=()=>P.stage||1;
@@ -751,15 +860,15 @@ function today(){view='home';const d=(P.done||{})[day()]||{},wk=new Date().getDa
  const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="${allDone?'kal':nxt[4]}">${allDone?'Extra word review':'Start: '+nxt[1].toLowerCase()}</button><span class="next">${allDone?'Today’s routine is done. Anything more is a bonus.':paused()?'Pause week: just keep the word reviews ticking over.':nxt[3]}</span></div>`;
  const last=(P.gates||[]).slice(-1)[0];
  app.innerHTML=band(`Stage ${st} <small class="of">of 4</small>`,'اليَوْم',`${STAGES[st-1][0]}. Pass the gate test to open Stage ${Math.min(4,st+1)}.`,[[`${kn}/${STAGES[st-1][1]}`,'words known'],[`${known()}/28`,'letters solid'],[kd+dueKeys().length+gd,'due today'],[streak(),'day streak'+(paused()?' (paused)':'')]],cta)+
- `<main><div class="wrap"><section class="two"><div><h2>Today’s routine</h2><p class="lead">${weekend?'Weekend: the usual three, plus the weekly mini-test.':'About 30 minutes. Ticks fill in as you finish each part.'}</p><div class="steps">${steps.map(([f,t,min,desc,m])=>`<button class="step${d[f]?' done':''}" data-a="mode" data-m="${m}"><i aria-hidden="true">${d[f]?'✓':''}</i><span><b>${t}</b> <small>${min}</small><br><small>${desc}</small></span></button>`).join('')}</div></div>
- <div><h2>Words known</h2><p class="lead">Words right on at least two spaced reviews, against this stage’s target.</p>${wordChart(STAGES[st-1][1])}</div></section>
+ `<main><div class="wrap"><section class="two match"><div><h2>Today’s routine</h2><p class="lead">${weekend?'Weekend: the usual three, plus the weekly mini-test.':'About 30 minutes. Ticks fill in as you finish each part.'}</p><div class="steps">${steps.map(([f,t,min,desc,m])=>{const up=nxt&&nxt[0]===f;return`<button class="step${d[f]?' done':''}${up?' next':''}" data-a="mode" data-m="${m}"><i aria-hidden="true">${d[f]?'✓':''}</i><span><span class="st"><b>${t}</b><em class="pill${up?' amber':''}">${min}</em></span><small class="desc">${desc}</small></span></button>`}).join('')}</div></div>
+ <div><h2>Words known</h2><p class="lead">Words right on at least two spaced reviews, against this stage’s target.</p><div class="chartwrap">${wordChart(STAGES[st-1][1])}</div></div></section>
  <section><h2>The four stages</h2><p class="lead">Each stage ends in a gate test. Pass it and the next stage opens. No fixed dates.</p><ol class="path">${STAGES.map(([t,n,dsc],i)=>`<li class="${i+1<st?'past':i+1===st?'now':''}"><span class="num">${i+1}</span><div><b>${t}</b><small>${n} words · ${dsc}</small>${i+1===st?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,kn/n*100)}%"></i></div>`:''}</div></li>`).join('')}</ol></section>
  <section class="two"><div><h2>Stage ${st} gate</h2><p class="lead">${GATE1}</p><div class="rows">${rowBar('Speed best',Math.min(100,(P.best.read||0)/20*100),(P.best.read||0)+'/20')}${rowBar('Words known',Math.min(100,kn/150*100),kn+'/150')}</div>${last?`<p class="empty">Last attempt ${fmtDate(last.t)}: ${last.pass?'passed':'not yet'} (reading ${last.a[0]} at ${last.a[1]}%, recall ${last.b}%).</p>`:''}<div class="row" style="margin-top:14px"><button class="btn" data-a="mode" data-m="gate">Take the gate test</button><button class="btn ghost" data-a="sec" data-s="tests">All tests</button></div></div>
  <div><h2>Where to focus</h2>${focusList()}</div></section></div></main>`}
 const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
 function focusList(){const rows=Object.entries(P.ty).filter(([,[r,n]])=>n>=5).map(([c,[r,n]])=>[c,Math.round(r/n*100)]).sort((a,b)=>a[1]-b[1]).slice(0,5);
  return rows.length?`<p class="lead">Your weakest skills by accuracy, across every section.</p><div class="rows">${rows.map(([c,p])=>rowBar(c,p,p+'%')).join('')}</div>`:'<p class="empty">After a few tests, your weakest skills show here.</p>'}
-function wordChart(target){const days=Object.keys(P.wlog||{}).sort().slice(-60);if(days.length<2)return'<p class="empty">The chart starts once you have two days of word reviews logged.</p>';
+function wordChart(target){const days=Object.keys(P.wlog||{}).sort().slice(-60);if(days.length<2){const kn=wordsKnown();return`<div class="chartcard empty-chart"><svg class="ghost" viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 74 C40 72 70 66 100 58 S160 40 200 30 S260 12 300 8"/></svg><p>The chart starts once you have two days of word reviews logged.</p><div class="base"><div class="bar"><i style="width:${Math.min(100,kn/target*100)}%"></i></div><span>${kn}/${target}</span></div></div>`}
  const W0=560,H=200,pl=34,pr=12,pt=12,pb=26,max=Math.max(target,...days.map(d=>P.wlog[d])),x=i=>pl+i*(W0-pl-pr)/(days.length-1),y=v=>pt+(H-pt-pb)*(1-v/max);
  const pts=days.map((d,i)=>[x(i),y(P.wlog[d])]),ticks=[0,Math.round(max/2),max];
  return`<figure class="chart"><svg viewBox="0 0 ${W0} ${H}" role="img" aria-label="Words known per day, latest ${P.wlog[days.at(-1)]}, target ${target}">
