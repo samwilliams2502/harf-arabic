@@ -10,3 +10,4 @@
 - Keep the audio credits in the footer (`footHTML()` and the Letters footer) and in README.
 - Test locally: `python3 -m http.server` in the repo root, then open http://localhost:8000.
 - Work on a branch and open a PR; the owner merges, and Pages redeploys in about a minute.
+- Content arrays are append-only because progress is keyed by index: `KW` (Stage 1 words, then Stage 2 from `KW1N`), `GAP` (Stage 2 sentences from `GAP1N`), `RL`, `W`. Never insert or reorder. Stage 2 content shows only when `s2open()` (stage 2+ or `P.open2`). Noun plurals live in the entry's 7th field or in `PL1`; verbs carry `{pr, prt, r, sv, c}`.
