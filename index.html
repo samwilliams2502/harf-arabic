@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Harf Arabic</title>
 <meta name="description" content="Arabic alphabet, words and grammar trainer built around multiple-choice testing.">
-<meta name="theme-color" content="#0A0E17">
+<meta name="theme-color" content="#0D1428">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -305,6 +305,40 @@ body::before{background:rgba(10,14,23,.92)}
  .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.stats b{font-size:22px}.stats span{font-size:11px}
  .btn.big{width:100%}
  .chartcard{min-height:200px}
+}
+
+/* ===== Glass v2 (Dec 2026): royal midnight gradient, brighter lattice, glow orbs, frosted glass ===== */
+html{background:#070B14}
+body{min-height:100vh;background:radial-gradient(ellipse 80% 55% at 50% 0%,#172347 0%,#0D1428 55%,#070B14 100%) no-repeat,#070B14;background-size:100% 100vh,auto}
+body::before{background:rgba(13,20,40,.92)}
+.band{background:none;overflow:visible}
+.band::before{height:520px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke-width='1.1'%3E%3Cpath stroke='rgb(130,160,255)' stroke-opacity='.14' d='M36 6l8.5 21.5L66 36l-21.5 8.5L36 66l-8.5-21.5L6 36l21.5-8.5z'/%3E%3Crect stroke='rgb(130,160,255)' stroke-opacity='.14' x='20' y='20' width='32' height='32'/%3E%3Crect stroke='rgb(130,160,255)' stroke-opacity='.14' x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3Ccircle stroke='rgb(251,191,36)' stroke-opacity='.06' cx='36' cy='36' r='9'/%3E%3Cpath stroke='rgb(251,191,36)' stroke-opacity='.06' d='M36 0v14M36 58v14M0 36h14M58 36h14'/%3E%3C/g%3E%3C/svg%3E");background-size:72px 72px;background-position:center top;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
+.orb{position:absolute;border-radius:50%;filter:blur(80px);z-index:0;pointer-events:none}
+.o1{width:380px;height:380px;background:rgba(59,130,246,.22);left:max(-80px,calc(50% - 520px));top:60px}
+.o2{width:320px;height:320px;background:rgba(245,158,11,.16);right:max(-60px,calc(50% - 480px));top:40px}
+.glass{position:relative;z-index:1;background:none;border:1px solid rgba(255,255,255,.16);border-top-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.22),inset 0 -1px 1px rgba(0,0,0,.25),0 24px 48px -12px rgba(0,0,0,.65);-webkit-backdrop-filter:none;backdrop-filter:none}
+/* The frosted layer sits on a pseudo-element so the phone's pinned tab bar (position:fixed inside the card) is not trapped by backdrop-filter. */
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:linear-gradient(145deg,rgba(26,37,68,.48) 0%,rgba(14,21,40,.62) 100%);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%)}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stats>div,.stats>div:first-child{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:10px 12px}
+.stats b{font-size:24px}
+.stats span{white-space:nowrap}
+@media(min-width:880px){.stats{gap:8px}.stats>div,.stats>div:first-child{padding:10px 9px}.stats span{font-size:11.5px}}
+@media(min-width:880px) and (max-width:1120px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.step,.mode,.wl,.chartcard,.path li,.chartwrap>.chart,.card:not(.glass){background:rgba(19,28,52,.55);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.step:hover,.mode:hover,.wl:hover{background:rgba(26,37,68,.62);border-color:rgba(255,255,255,.18)}
+.empty-chart{background-color:rgba(19,28,52,.55)}
+.step.next,.path li.now{border-color:rgba(245,166,35,.40);background:linear-gradient(rgba(245,166,35,.05),rgba(245,166,35,.05)),rgba(19,28,52,.55)}
+.opt,.say{background:rgba(19,28,52,.55);border-color:rgba(255,255,255,.10)}
+.opt:hover,.say:hover{background:rgba(26,37,68,.62)}
+.path li{opacity:.85}
+@media(max-width:600px){
+ /* iOS blurs a strip just below the status bar, so the bar sits 20px lower and the strip above it is solid */
+ body::before{height:calc(env(safe-area-inset-top) + 20px);background:#0D1428}
+ .appbar{top:calc(env(safe-area-inset-top) + 20px);background:rgba(13,20,40,.86)}
+ .band{padding-top:96px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats b{font-size:24px}
+ .o1{width:260px;height:260px;left:-60px;top:90px}.o2{width:220px;height:220px;right:-40px;top:260px}
 }
 </style>
 </head>
@@ -808,7 +842,7 @@ const rowBar=(label,pct,val)=>`<div class="r"><span>${label}</span><div class="b
 function letters(){view='home';clearInterval(tick);const due=dueKeys().length,st=streak(),any=Object.keys(P.items).length,rd=ready();
  const sub=!any?'Your first test introduces four letters one at a time, then tests you on them until they stick.':rd?`Next test unlocks 4 new letters: <bdi class="ar">${L.slice(P.u,P.u+4).map(l=>l.c).join(' ')}</bdi>`:due?`${due} item${due>1?'s':''} due for review, weakest first.`:'Nothing due right now. A test keeps your weakest items sharp.';
  const hist=P.hist.filter(h=>h.m in LETM).slice(-8).reverse(),cats=Object.entries(P.ty).filter(([c])=>LETCATS.includes(c)),tc=topConf();
- app.innerHTML=`<header class="band"><div class="wrap glass">${navHTML()}<div class="hero">
+ app.innerHTML=`<header class="band"><i class="orb o1" aria-hidden="true"></i><i class="orb o2" aria-hidden="true"></i><div class="wrap glass">${navHTML()}<div class="hero">
  <div class="h-text"><h1>Letters <span class="ar">حُرُوف</span></h1><p class="sub">Learn the Arabic alphabet by being tested on it. Anything you miss comes back until you get it right.</p></div>
  <div class="h-wall"><div class="wall">${[...ORDER].map(c=>{const b=box('L:'+c),lk=L.indexOf(byC[c])>=P.u;return`<button class="tile ar${b>=3?' hi':''}${lk?' lock':''}" style="--p:${[0,18,38,58,80,100][b]}%" data-a="letter" data-c="${c}" aria-label="${byC[c].n}${lk?', locked':''}">${c}</button>`}).join('')}</div>
  <p class="legend">Read right to left. Tiles fill with saffron as letters become solid; faded tiles are still locked. Tap one for its forms and sound.</p></div>
@@ -843,7 +877,7 @@ function syncPage(){view='home';const on=!!gTok;
  <h2 style="margin-top:28px">Voice</h2><p class="lead">Letters and 31 words use native recordings. Everything else uses your device’s Arabic voice: ${voice()?`<b>${voice().name}</b>.`:'<b>none found</b>. On iPhone add one in Settings, Accessibility, Spoken Content, Voices, Arabic. On Windows add Arabic speech in Settings, Time and language, Speech.'}</p></div></section>${footHTML()}</div></main>`;
  const f=$('#impf');if(f)f.onchange=()=>{const file=f.files[0];if(file)file.text().then(importProgress)}}
 function home(){clearTimeout(timerQ);clearInterval(tick);({today,letters,words,grammar,tests,sync:syncPage}[sec]||today)()}
-function band(title,ar,sub,statsArr,cta){return`<header class="band"><div class="wrap glass">${navHTML()}<div class="hero2"><div><h1>${title} <span class="ar">${ar}</span></h1><p class="sub">${sub}</p></div>
+function band(title,ar,sub,statsArr,cta){return`<header class="band"><i class="orb o1" aria-hidden="true"></i><i class="orb o2" aria-hidden="true"></i><div class="wrap glass">${navHTML()}<div class="hero2"><div><h1>${title} <span class="ar">${ar}</span></h1><p class="sub">${sub}</p></div>
  <div><div class="stats">${statsArr.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>${cta||''}<p class="sync" id="sync">${syncMsg}</p></div></div></div></header>`}
 const modeCards=list=>`<div class="modes">${list.map(([id,t,d,ar,e])=>`<button class="mode" data-a="mode" data-m="${id}"><b>${t}</b><span class="ar" aria-hidden="true">${ar}</span><small>${d}</small>${e?`<em>${e}</em>`:''}</button>`).join('')}</div>`;
 const stage=()=>P.stage||1;
