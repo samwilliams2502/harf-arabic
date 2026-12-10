@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Harf">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 /* VOICE everyday study tool, calm and exact, like a well-set exam paper
@@ -1027,7 +1027,8 @@ window.addEventListener('online',()=>{if(gTok)initSync()});
 window.addEventListener('pagehide',()=>{if(ref&&timer){clearTimeout(timer);flush()}});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SECS.some(x=>x[0]===h)&&h!==sec&&view!=='quiz'){sec=h;home()}});
 home();initSync();
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){let reloaded=false;const hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||reloaded||view==='quiz')return;reloaded=true;location.reload()})}
 }
 </script>
 </body>

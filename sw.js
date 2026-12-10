@@ -1,5 +1,5 @@
 // Harf service worker. Bump VERSION on every deploy so phones and laptops pick up the new files.
-const VERSION='harf-v4';
+const VERSION='harf-v5';
 const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','fonts/fonts.css','fonts/IBMPlexSansArabic-400-arabic.woff2','fonts/IBMPlexSansArabic-500-arabic.woff2','fonts/IBMPlexSansArabic-600-arabic.woff2','fonts/IBMPlexSansArabic-700-arabic.woff2','fonts/PlusJakartaSans-400-700-latin.woff2','fonts/PlusJakartaSans-400-700-latin-ext.woff2',
   'audio-words/aalam.mp3',
   'audio-words/amn.mp3',
@@ -61,7 +61,7 @@ const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons
   'audio/Yaaudio.mp3',
   'audio/ZaiAUDIO.mp3',
 ];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
+self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION&&k!=='harf-fonts').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;
   // Never cache GitHub API calls (progress sync).
@@ -72,7 +72,7 @@ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method
   if(u.origin!==location.origin)return;
   // The page itself: network first so updates show up, cache when offline.
   if(r.mode==='navigate'||u.pathname.endsWith('/index.html')){
-    e.respondWith(fetch(r).then(res=>{const cp=res.clone();caches.open(VERSION).then(c=>c.put('index.html',cp));return res}).catch(()=>caches.match('index.html')));return}
+    e.respondWith(fetch(r,{cache:'no-store'}).then(res=>{const cp=res.clone();caches.open(VERSION).then(c=>c.put('index.html',cp));return res}).catch(()=>caches.match('index.html')));return}
   // Audio and icons: cache first. Safari asks for audio in byte ranges, so answer those with a 206 slice.
   const range=r.headers.get('range');
   if(range){e.respondWith((async()=>{let res=await caches.match(u.pathname.replace(/^.*?\/(audio(?:-words)?\/)/,'$1'))||await caches.match(r.url,{ignoreSearch:true});if(!res)return fetch(r);
