@@ -309,13 +309,13 @@ body::before{background:rgba(10,14,23,.92)}
 
 /* ===== Glass v2 (Dec 2026): royal midnight gradient, brighter lattice, glow orbs, frosted glass ===== */
 html{background:#070B14}
-body{min-height:100vh;background:radial-gradient(ellipse 80% 55% at 50% 0%,#172347 0%,#0D1428 55%,#070B14 100%) no-repeat,#070B14;background-size:100% 100vh,auto}
+body{min-height:100vh;background:radial-gradient(ellipse 90% 60% at 50% 0%,#1B2952 0%,#0E162E 50%,#070B14 100%) no-repeat,#070B14;background-size:100% 100vh,auto}
 body::before{background:rgba(13,20,40,.92)}
 .band{background:none;overflow:visible}
-.band::before{height:520px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke-width='1.1'%3E%3Cpath stroke='rgb(130,160,255)' stroke-opacity='.14' d='M36 6l8.5 21.5L66 36l-21.5 8.5L36 66l-8.5-21.5L6 36l21.5-8.5z'/%3E%3Crect stroke='rgb(130,160,255)' stroke-opacity='.14' x='20' y='20' width='32' height='32'/%3E%3Crect stroke='rgb(130,160,255)' stroke-opacity='.14' x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3Ccircle stroke='rgb(251,191,36)' stroke-opacity='.06' cx='36' cy='36' r='9'/%3E%3Cpath stroke='rgb(251,191,36)' stroke-opacity='.06' d='M36 0v14M36 58v14M0 36h14M58 36h14'/%3E%3C/g%3E%3C/svg%3E");background-size:72px 72px;background-position:center top;-webkit-mask-image:linear-gradient(to bottom,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 55%,transparent 100%)}
-.orb{position:absolute;border-radius:50%;filter:blur(80px);z-index:0;pointer-events:none}
-.o1{width:380px;height:380px;background:rgba(59,130,246,.22);left:max(-80px,calc(50% - 520px));top:60px}
-.o2{width:320px;height:320px;background:rgba(245,158,11,.16);right:max(-60px,calc(50% - 480px));top:40px}
+.band::before{height:520px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke-width='1.1'%3E%3Cpath stroke='rgb(147,178,255)' stroke-opacity='.22' d='M36 6l8.5 21.5L66 36l-21.5 8.5L36 66l-8.5-21.5L6 36l21.5-8.5z'/%3E%3Crect stroke='rgb(147,178,255)' stroke-opacity='.22' x='20' y='20' width='32' height='32'/%3E%3Crect stroke='rgb(147,178,255)' stroke-opacity='.22' x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3Ccircle stroke='rgb(251,191,36)' stroke-opacity='.06' cx='36' cy='36' r='9'/%3E%3Cpath stroke='rgb(251,191,36)' stroke-opacity='.06' d='M36 0v14M36 58v14M0 36h14M58 36h14'/%3E%3C/g%3E%3C/svg%3E");background-size:72px 72px;background-position:center top;background-color:#131E3E;-webkit-mask-image:linear-gradient(to bottom,#000 60%,transparent 100%);mask-image:linear-gradient(to bottom,#000 60%,transparent 100%)}
+.orb{position:absolute;border-radius:50%;filter:blur(60px);z-index:0;pointer-events:none}
+.o1{width:480px;height:480px;background:radial-gradient(circle,rgba(59,130,246,.28) 0%,transparent 70%);left:15%;top:-60px}
+.o2{width:420px;height:420px;background:radial-gradient(circle,rgba(245,158,11,.22) 0%,transparent 70%);right:12%;top:20px}
 .glass{position:relative;z-index:1;background:none;border:1px solid rgba(255,255,255,.16);border-top-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.22),inset 0 -1px 1px rgba(0,0,0,.25),0 24px 48px -12px rgba(0,0,0,.65);-webkit-backdrop-filter:none;backdrop-filter:none}
 /* The frosted layer sits on a pseudo-element so the phone's pinned tab bar (position:fixed inside the card) is not trapped by backdrop-filter. */
 .glass::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:linear-gradient(145deg,rgba(26,37,68,.48) 0%,rgba(14,21,40,.62) 100%);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%)}
@@ -338,7 +338,7 @@ body::before{background:rgba(13,20,40,.92)}
  .appbar{top:calc(env(safe-area-inset-top) + 20px);background:rgba(13,20,40,.86)}
  .band{padding-top:96px}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats b{font-size:24px}
- .o1{width:260px;height:260px;left:-60px;top:90px}.o2{width:220px;height:220px;right:-40px;top:260px}
+ .o1{width:320px;height:320px;left:-80px;top:40px}.o2{width:280px;height:280px;right:-60px;top:240px}
 }
 </style>
 </head>
