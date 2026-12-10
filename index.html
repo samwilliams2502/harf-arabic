@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Harf Arabic</title>
+<meta name="description" content="Arabic alphabet, words and grammar trainer built around multiple-choice testing.">
+<meta name="theme-color" content="#1c3aa8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Harf">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600&family=Readex+Pro:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and exact, like a well-set exam paper
+   IDEA a Moroccan zellige wall: each letter a glazed tile that colours in as you pass tests
+   PICTURE the 28-tile alphabet wall in the header, filling with saffron as letters become solid
+   COLOUR Majorelle blue band, white ground, saffron accent; green and red only for right and wrong
+   TYPE Readex Pro for Latin text, Noto Naskh Arabic for Arabic
+   LAYOUT laptop: header with title, stats and button left, tile wall right; modes in 3 columns. Phone: title, wall, button, modes */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0f26);--soft:light-dark(#f3f5fb,#10173a);--card:light-dark(#ffffff,#121a3f);--ink:light-dark(#0e1430,#eef1fb);--mute:light-dark(#5a6283,#a4acd0);--blue:light-dark(#2141b8,#7b94ff);--band:light-dark(#1c3aa8,#111a4e);--sun:#f2b705;--ok:light-dark(#0b7a46,#3ccb86);--bad:light-dark(#c22f2a,#ff6f66);--line:light-dark(#e2e6f1,#242d5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 'Readex Pro',system-ui,sans-serif;overflow-x:clip}
+.ar{font-family:'Noto Naskh Arabic','Amiri','Geeza Pro',serif;direction:rtl;line-height:1.7;font-weight:400}
+bdi.ar{direction:rtl;unicode-bidi:isolate}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px;border-radius:10px}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+h1{font-size:clamp(36px,5.5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+h1 .ar{font-size:.85em;margin-inline-start:.25em;color:var(--sun);letter-spacing:0}
+h2{font-size:21px;line-height:1.25;margin:0 0 4px;font-weight:600;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:0 0 16px;font-size:15px}
+.wrap{max-width:1140px;margin:0 auto}
+.btn{background:var(--blue);color:#fff;padding:10px 20px;font-weight:600;transition:filter .15s}
+.btn:hover{filter:brightness(1.08)}
+.btn.sun{background:var(--sun);color:#1a1300}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.ghost:hover{border-color:var(--blue);filter:none}
+.btn.big{font-size:18px;padding:14px 30px}
+
+/* header */
+.band{background-color:var(--band);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='white' stroke-opacity='.07' stroke-width='1.2'%3E%3Cpath d='M32 6l7.5 18.5L58 32l-18.5 7.5L32 58l-7.5-18.5L6 32l18.5-7.5z'/%3E%3Crect x='18' y='18' width='28' height='28' transform='rotate(45 32 32)'/%3E%3Crect x='18' y='18' width='28' height='28'/%3E%3C/g%3E%3C/svg%3E");color:#fff;padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.hero{display:grid;gap:24px 56px;grid-template-areas:"text" "wall" "act"}
+.h-text{grid-area:text}.h-wall{grid-area:wall}.h-act{grid-area:act}
+@media(min-width:880px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,460px);grid-template-areas:"text wall" "act wall";align-items:start}.h-act{align-self:end}}
+.sub{color:rgb(255 255 255/.85);margin:12px 0 0;max-width:34em;font-size:17px}
+.stats{display:flex;flex-wrap:wrap;gap:14px 0;margin:0 0 24px}
+.stats>div{padding:0 22px;border-left:1px solid rgb(255 255 255/.22)}
+.stats>div:first-child{padding-left:0;border-left:0}
+.stats b{display:block;font-size:28px;line-height:1.15;font-weight:600;font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:rgb(255 255 255/.78)}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+.cta .next{font-size:15px;color:rgb(255 255 255/.88);max-width:24em}
+.cta .next .ar{font-size:22px;color:var(--sun)}
+.sync{font-size:13px;color:rgb(255 255 255/.65);margin:16px 0 0}
+.wall{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;direction:rtl}
+.tile{aspect-ratio:1;border-radius:8px;font-size:clamp(24px,5vw,34px);border:1px solid rgb(255 255 255/.18);background:color-mix(in srgb,var(--sun) var(--p),rgb(255 255 255/.07));color:#fff;display:grid;place-items:center;padding:0;line-height:1;transition:transform .15s}
+.tile:hover{transform:translateY(-2px);border-color:rgb(255 255 255/.5)}
+.tile.hi{color:#1a1300;border-color:transparent}
+.tile.lock{opacity:.38}
+.legend{font-size:13px;color:rgb(255 255 255/.72);margin:10px 0 0}
+
+/* home sections */
+main{padding:clamp(28px,4vw,48px) max(5vw,16px) 64px}
+section{margin-bottom:44px}
+.modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.mode{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;text-align:start;align-items:start}
+.mode:hover{border-color:var(--blue);background:var(--soft)}
+.mode b{font-size:17px;font-weight:600}
+.mode .ar{font-size:26px;line-height:1.2;color:var(--blue);white-space:nowrap}
+.mode small,.mode em{grid-column:1/-1}
+.mode small{color:var(--mute);font-size:14px;line-height:1.45}
+.mode em{font-style:normal;font-size:13px;color:var(--blue);font-weight:500;margin-top:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:28px 36px}
+.two>div{border-top:2px solid var(--ink);padding-top:14px}
+.rows{display:grid;gap:9px;margin-top:12px}
+.r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.r .bar{height:8px;border-radius:4px}.r b{text-align:right;font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);border-radius:inherit}
+.r .bar i.lo{background:var(--bad)}.r .bar i.mid{background:var(--sun)}
+.empty{color:var(--mute);font-size:15px;margin:12px 0 0}
+.pairs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 14px}
+.pairs>span{background:var(--soft);border-radius:8px;padding:0 12px;font-size:14px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.pairs .ar{font-size:28px;color:var(--ink)}
+.foot{color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;border-top:1px solid var(--line);padding-top:20px}
+.foot span{flex:1 1 280px}
+
+/* quiz */
+.top{display:flex;align-items:center;gap:14px;max-width:680px;margin:0 auto 18px;font-variant-numeric:tabular-nums;color:var(--mute);font-size:15px}
+.top .bar{flex:1;height:6px}.top .grow{flex:1}
+.clock{font-weight:700;font-size:22px;min-width:3ch;color:var(--ink)}
+.card{background:var(--card);border-radius:16px;padding:clamp(20px,4vw,36px);max-width:680px;margin:0 auto;border:1px solid var(--line)}
+.prompt{text-align:center;color:var(--mute);margin:0 0 4px;font-size:16px}
+.prompt b{color:var(--ink)}
+.glyph{color:var(--ink);font-size:clamp(96px,24vw,150px);text-align:center;line-height:1.45;margin:0}
+.word{font-size:clamp(40px,10vw,72px);text-align:center;margin:8px 0;overflow-wrap:anywhere;line-height:1.6}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.opt{position:relative;background:var(--card);border:1px solid var(--line);padding:12px 14px;font-size:18px;font-weight:500;border-radius:12px;transition:border-color .12s,background .12s}
+.opt:hover{border-color:var(--blue);background:var(--soft)}
+.opt.ar{font-size:38px;line-height:1.4;padding:4px 10px}
+.opt .k{position:absolute;top:6px;left:8px;font:500 12px/1 'Readex Pro',sans-serif;color:var(--mute);direction:ltr}
+@media(hover:none){.opt .k{display:none}}
+.opt.ok{background:var(--ok);border-color:var(--ok);color:#fff}.opt.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt.ok .k,.opt.bad .k{color:rgb(255 255 255/.8)}
+.opt.sel{border-color:var(--sun);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun) 40%,transparent)}
+.fb{min-height:56px;margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:center;text-align:center;border-radius:12px;padding:12px 14px;background:var(--soft)}
+.fb:empty{background:none}
+.fb .y{color:var(--ok);font-weight:600}.fb .n{color:var(--bad);font-weight:600}
+.fb .why{flex-basis:100%;color:var(--mute);font-size:15px}
+.fb .ar{font-size:24px}
+.say{border:1px solid var(--line);padding:6px 14px;font-size:15px;background:var(--card)}
+.say:hover{border-color:var(--blue)}
+.big-say{display:block;margin:24px auto;font-size:20px;padding:24px 40px;border-radius:999px}
+.forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0;text-align:center}
+.forms div{background:var(--soft);border-radius:10px;padding:6px 2px}
+.forms .ar{font-size:clamp(34px,9vw,50px);display:block;line-height:1.6}
+.forms small{font-size:13px;color:var(--mute)}
+.meta{text-align:center}.meta>b{font-size:24px}.meta p{margin:4px 0;color:var(--mute)}.meta .glyph{color:var(--ink)}
+.note{background:color-mix(in srgb,var(--sun) 16%,var(--card));border-radius:10px;padding:10px 14px;font-size:15px;margin:14px 0}
+.nav{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:20px}
+.nav .btn{flex:1 1 auto}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.grade{font-size:20px;font-weight:600;margin:0;color:var(--ink)!important}
+.rev{text-align:start;margin-top:14px}
+.rev>div{display:grid;grid-template-columns:5em minmax(0,1fr);gap:14px;align-items:center;border-top:1px solid var(--line);padding:12px 0}
+.rev>div>.ar{font-size:30px;text-align:center;line-height:1.5}
+.rev p{margin:0;font-size:15px;color:var(--ink)!important}.rev small{color:var(--mute);font-size:14px;display:block;margin-top:2px}
+.rev small .ar{font-size:20px}
+.rev .y{color:var(--ok);font-weight:500}.rev .n{color:var(--bad);font-weight:500}
+.meta h2{text-align:start;margin-top:24px}
+.intro-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,170px),1fr));gap:10px;margin:16px 0}
+.intro-list div{background:var(--soft);border-radius:10px;padding:8px 10px;text-align:center;font-size:14px;color:var(--mute)}
+.intro-list .ar{font-size:34px;display:block;color:var(--ink)}
+.ov{position:fixed;inset:0;background:rgb(5 10 40/.55);display:grid;place-items:center;padding:16px;z-index:5;overflow:auto}
+.ov .card{width:100%}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:9;max-width:90vw}
+@media(prefers-reduced-motion:no-preference){.opt.ok{animation:pop .25s}@keyframes pop{50%{transform:scale(1.04)}}}
+@media(max-width:600px){.wall{gap:4px}.opt{font-size:16px}.opt.ar{font-size:32px}.stats>div{padding:0 14px}.stats b{font-size:24px}.btn.big{width:100%}.r{grid-template-columns:6.5em minmax(0,1fr) 2.8em}}
+.aloud{text-align:center;color:var(--mute);font-size:13px;margin:10px 0 0}
+.mgroup{font-size:14px;font-weight:600;color:var(--mute);margin:20px 0 10px}
+.fb .root{color:var(--ink);display:block;margin-top:8px}.rev .root{display:block;margin-top:4px}.fb .root .ar,.rev .root .ar{font-size:20px}
+.opt bdi{direction:rtl;unicode-bidi:isolate}
+.tabs{display:flex;align-items:center;gap:4px;margin:0 0 clamp(20px,3vw,36px);padding-bottom:12px;border-bottom:1px solid rgb(255 255 255/.18);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.brand{font-weight:700;font-size:18px;margin-inline-end:auto;white-space:nowrap;padding-inline-end:16px}.brand .ar{color:var(--sun);font-size:20px}
+.tab{color:rgb(255 255 255/.8);padding:6px 14px;font-weight:500;font-size:15px;white-space:nowrap;border-radius:999px}
+.tab:hover{color:#fff;background:rgb(255 255 255/.1)}
+.tab.on{background:#fff;color:var(--band)}
+@media(prefers-color-scheme:dark){.tab.on{color:#111a4e}}
+@media(max-width:600px){.brand{display:none}.tab{padding:6px 11px;font-size:14px}}
+.hero2{display:grid;gap:20px 56px}
+@media(min-width:880px){.hero2{grid-template-columns:minmax(0,1fr) minmax(0,520px);align-items:end}}
+h1 .of{font-size:.45em;font-weight:500;color:rgb(255 255 255/.75);letter-spacing:0}
+.steps{display:grid;gap:8px;margin-top:12px}
+.step{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;align-items:start}
+.step:hover{border-color:var(--blue);background:var(--soft)}
+.step i{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px;margin-top:2px}
+.step.done i{background:var(--ok);border-color:var(--ok);color:#fff}.step.done b{text-decoration:line-through;text-decoration-color:var(--mute)}
+.step small{color:var(--mute);font-size:14px}
+.path{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.path li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;background:var(--soft);border-radius:12px;padding:14px;opacity:.7}
+.path li.now{opacity:1;background:var(--card);border:2px solid var(--blue)}.path li.past{opacity:1}
+.path .num{width:32px;height:32px;border-radius:50%;background:var(--line);display:grid;place-items:center;font-weight:700}
+.path li.now .num{background:var(--blue);color:#fff}.path li.past .num{background:var(--ok);color:#fff}
+.path small{display:block;color:var(--mute);font-size:13px;line-height:1.45;margin-top:2px}
+.chart{margin:12px 0 0}.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font:12px 'Readex Pro',sans-serif;fill:var(--mute)}.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .target{stroke:var(--sun);stroke-width:2;stroke-dasharray:6 5}.chart .tl{fill:var(--ink);font-weight:500}
+.chart .line{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt circle{fill:var(--blue);stroke:var(--card);stroke-width:2;opacity:0}.chart .pt:hover circle,.chart .pt:last-child circle{opacity:1}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.filters input,.filters select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.filters input{flex:1 1 220px}textarea{width:100%;font-size:18px}
+.wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px;max-height:560px;overflow:auto;padding:2px}
+.wl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+.wl:hover{border-color:var(--blue)}.wl .ar{font-size:26px;line-height:1.5;min-width:3.2em;text-align:center}
+.wl b{font-weight:500;font-size:15px;display:block;line-height:1.3}.wl small{color:var(--mute);font-size:13px}
+.dots{display:flex;gap:3px;font-style:normal}.dots s{width:6px;height:16px;border-radius:2px;background:var(--line)}.dots s.f{background:var(--sun)}
+.tbl{display:grid;margin-top:12px}.tbl>div{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.tbl b{font-variant-numeric:tabular-nums}.tbl .y{color:var(--ok)}.tbl .n{color:var(--bad)}
+.rules details{border-top:1px solid var(--line);padding:10px 0}.rules summary{cursor:pointer;font-weight:600;min-height:28px}.rules p{margin:8px 0 0;font-size:15px;color:var(--mute)}.rules .ar,.rule .ar{font-size:1.3em;color:var(--ink)}
+.rule{font-size:17px;line-height:1.8}
+.opt.ar.sm{font-size:26px;padding:8px 10px}
+.word.sm{font-size:clamp(30px,7vw,46px)}
+.gap{color:var(--blue);letter-spacing:.1em}
+code{background:var(--soft);padding:1px 6px;border-radius:5px;font-size:.9em}
+</style>
+</head>
+<body>
+<div id="app"><div class="band"><div class="wrap"><h1>Harf <span class="ar">حرف</span></h1><p class="sub">Loading your Arabic trainer…</p></div></div></div>
+<script>
+{
+const ZWJ='‍',FA='َ',KA='ِ',DA='ُ';
+// c glyph, n name, a Arabic name, s sound label, t consonant translit, h hint, j joins to next letter
+const L=[
+['ا','alif','أَلِف','ā','','Long "a" as in "father". Also holds a short vowel at the start of words.',0],
+['ب','bāʾ','بَاء','b','b','As in "bed". One dot below.',1],
+['ت','tāʾ','تَاء','t','t','As in "tea". Two dots above.',1],
+['ث','thāʾ','ثَاء','th','th','"th" as in "think". Three dots above.',1],
+['ن','nūn','نُون','n','n','As in "net". One dot above, deeper bowl than bāʾ.',1],
+['ي','yāʾ','يَاء','y / ī','y','"y" as in "yes", or long "ee". Two dots below.',1],
+['د','dāl','دَال','d','d','As in "door". Does not join to the next letter.',0],
+['ذ','dhāl','ذَال','dh','dh','"th" as in "this". Dāl with a dot. Does not join forward.',0],
+['ر','rāʾ','رَاء','r','r','A tapped or rolled r. Does not join forward.',0],
+['ز','zāy','زَاي','z','z','As in "zoo". Rāʾ with a dot. Does not join forward.',0],
+['و','wāw','وَاو','w / ū','w','"w" as in "wet", or long "oo". Does not join forward.',0],
+['م','mīm','مِيم','m','m','As in "man".',1],
+['ج','jīm','جِيم','j','j','As in "jam". Dot inside the bowl.',1],
+['ح','ḥāʾ','حَاء','ḥ','ḥ','A breathy "h" from the throat, like fogging a mirror. No dot.',1],
+['خ','khāʾ','خَاء','kh','kh','"ch" in Scottish "loch". Dot above.',1],
+['ل','lām','لَام','l','l','As in "lamp".',1],
+['س','sīn','سِين','s','s','As in "sun". Three teeth.',1],
+['ش','shīn','شِين','sh','sh','As in "ship". Sīn with three dots.',1],
+['ص','ṣād','صَاد','ṣ','ṣ','A heavy "s", said with the tongue low and back.',1],
+['ض','ḍād','ضَاد','ḍ','ḍ','A heavy "d". Arabic is called "the language of ḍād".',1],
+['ط','ṭāʾ','طَاء','ṭ','ṭ','A heavy "t".',1],
+['ظ','ẓāʾ','ظَاء','ẓ','ẓ','A heavy "th" as in "this". Ṭāʾ with a dot.',1],
+['ع','ʿayn','عَيْن','ʿ','ʿ','A squeeze in the throat with no English match. Listen and copy.',1],
+['غ','ghayn','غَيْن','gh','gh','A gargled r, like French "r". ʿAyn with a dot.',1],
+['ف','fāʾ','فَاء','f','f','As in "fan". One dot above.',1],
+['ق','qāf','قَاف','q','q','A "k" made far back in the throat. Two dots above.',1],
+['ك','kāf','كَاف','k','k','As in "kite".',1],
+['ه','hāʾ','هَاء','h','h','A light "h" as in "hat".',1]
+].map(([c,n,a,s,t,h,j])=>({c,n,a,s,t,h,j}));
+const ORDER='ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
+const FAM=['بتثني','جحخ','دذ','رز','سش','صض','طظ','عغ','فق','كل','هم'];
+// Sound-alikes: heavy (emphatic) vs light pairs and throat/back sounds English ears merge
+const SND=['سص','تط','دض','ذظ','هح','كق'];
+// Letters whose joined shapes change most, and the "teeth" letters that differ only by dots in the middle of a word
+const HARD='عغهك',MID='يبتثن';
+const FORMNOTE={'ع':'In the middle of a word ع closes into a small filled loop (ـعـ), and at the end it trails a tail (ـع).','غ':'Like ʿayn: in the middle it closes into a small filled loop with a dot on top (ـغـ).','ه':'Hāʾ changes most of all: initial هـ, medial ـهـ (like a figure-eight), final ـه.','ك':'Initial and medial kāf (كـ ـكـ) lose the little mark inside and the long base; it becomes a tall slanted stroke.','ي':'Initial and medial yāʾ (يـ ـيـ) shrink to a single tooth with two dots below.','ن':'Initial and medial nūn (نـ ـنـ) shrink to a single tooth with one dot above.'};
+const strip=w=>w.replace(/[\u064B-\u0652\u0670]/g,'');
+const ORD=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
+const SUN='تثدذرزسشصضطظلن';
+const byC=Object.fromEntries(L.map(l=>[l.c,l]));
+const SYL=[{k:'a',m:FA,x:'',d:'Fatha, a slash above, is a short "a".'},{k:'i',m:KA,x:'',d:'Kasra, a slash below, is a short "i".'},{k:'u',m:DA,x:'',d:'Damma, a little wāw above, is a short "u".'},{k:'ā',m:FA,x:'ا',d:'Fatha plus alif is a long "ā".'},{k:'ī',m:KA,x:'ي',d:'Kasra plus yāʾ is a long "ī".'},{k:'ū',m:DA,x:'و',d:'Damma plus wāw is a long "ū".'}];
+const VOW=[
+['بَ','Fatha','ba','A small slash above: short "a" as in "cat".'],
+['بِ','Kasra','bi','A slash below: short "i" as in "sit".'],
+['بُ','Damma','bu','A tiny wāw above: short "u" as in "put".'],
+['بْ','Sukun','b','A small circle: no vowel, the syllable closes, as in "ab".'],
+['بّ','Shadda','bb','A small "w" shape: say the consonant twice, as in "rabb".'],
+['بَا','Fatha + alif','bā','Long "aa" as in "father".'],
+['بِي','Kasra + yāʾ','bī','Long "ee" as in "bee".'],
+['بُو','Damma + wāw','bū','Long "oo" as in "boot".']];
+const W=[['بَاب','bāb','door'],['بَيْت','bayt','house'],['كِتَاب','kitāb','book'],['قَلَم','qalam','pen'],['وَلَد','walad','boy'],['بِنْت','bint','girl'],['رَجُل','rajul','man'],['شَمْس','shams','sun'],['قَمَر','qamar','moon'],['بَحْر','baḥr','sea'],['نُور','nūr','light'],['يَوْم','yawm','day'],['لَيْل','layl','night'],['خُبْز','khubz','bread'],['مِلْح','milḥ','salt'],['سُوق','sūq','market'],['دَرْس','dars','lesson'],['مُدَرِّس','mudarris','teacher'],['طَبِيب','ṭabīb','doctor'],['جَمِيل','jamīl','beautiful'],['كَبِير','kabīr','big'],['صَغِير','ṣaghīr','small'],['ذَهَب','dhahab','gold'],['ثَلْج','thalj','snow'],['ضَيْف','ḍayf','guest'],['ظُهْر','ẓuhr','noon'],['فِيل','fīl','elephant'],['زَيْت','zayt','oil (cooking)'],
+['عَالَم','ʿālam','world'],['شَعْب','shaʿb','people, nation'],['مَلِك','malik','king'],['وَزِير','wazīr','minister'],['جَيْش','jaysh','army'],['حَرْب','ḥarb','war'],['سِلْم','silm','peace'],['نَفْط','nafṭ','oil (crude)'],['حُكْم','ḥukm','rule, government'],['عَلَم','ʿalam','flag'],['شَرْق','sharq','east'],['غَرْب','gharb','west']];
+// Headline Arabic: [display, is a word, prompt, [right, wrong, wrong, wrong], explanation, text to speak]. Keep the order: progress is keyed by index.
+const X=[
+['ة',0,'What is this letter called?',['tāʾ marbūṭa','hāʾ','tāʾ','alif maqṣūra'],'Tāʾ marbūṭa sits only at the end of a word and says "a" (or "at" before another noun). Most feminine nouns end in it.','مَدْرَسَة'],
+['مَدْرَسَة',1,'How do you read this word?',['madrasa','madrasī','mudarris','madāris'],'madrasa, "school". The final ة is read "a".','مَدْرَسَة'],
+['جَامِعَة',1,'How do you read this word?',['jāmiʿa','jāmiʿ','jamīla','jumʿa'],'jāmiʿa, "university".','جَامِعَة'],
+['دَوْلَة',1,'How do you read this word?',['dawla','dalw','duwal','dāla'],'dawla, "state", as in a country.','دَوْلَة'],
+['حُكُومَة',1,'What does this word mean?',['government','judgement','wisdom','court'],'ḥukūma, "government". Same root as ḥukm, "rule".','حُكُومَة'],
+['سِيَاسَة',1,'What does this word mean?',['politics','travel','security','economy'],'siyāsa, "politics" or "policy".','سِيَاسَة'],
+['ى',0,'This letter only appears at the end of a word. What is it?',['alif maqṣūra, says ā','yāʾ, says ī','nūn, says n','tāʾ marbūṭa, says a'],'Alif maqṣūra looks like yāʾ without its dots and is read as a long "ā".','عَلَى'],
+['مُسْتَشْفَى',1,'How do you read this word?',['mustashfā','mustashfī','mashfā','istishfāʾ'],'mustashfā, "hospital". The final ى says "ā".','مُسْتَشْفَى'],
+['ء',0,'What sound does hamza make?',['a catch in the throat, as in "uh-oh"','a breathy h','the ʿayn squeeze','a long ā'],'Hamza is a glottal stop. It sits alone or on a seat: أ إ ؤ ئ.','سَمَاء'],
+['أَمْن',1,'How do you read this word?',['amn','imn','ʿamn','hamn'],'amn, "security". Hamza on alif with fatha says "a".','أَمْن'],
+['إِسْلَام',1,'How do you read this word?',['islām','aslām','salām','ʿālam'],'islām. Hamza under alif means the word starts with "i".','إِسْلَام'],
+['رَئِيس',1,'How do you read this word?',['raʾīs','rays','raʿīs','rāʾis'],'raʾīs, "president" or "head". The hamza sits on a dotless yāʾ seat.','رَئِيس'],
+['سُؤَال',1,'How do you read this word?',['suʾāl','sūl','saʾala','siwāl'],'suʾāl, "question". The hamza sits on a wāw seat.','سُؤَال'],
+['آ',0,'Alif with a madda on top. How is it read?',['ʾā, a long a after a catch','ū','an','al'],'Madda is hamza plus long ā, as in آخِر ākhir, "last".','آخِر'],
+['ال',0,'What does ال mean at the start of a word?',['the','and','in','a / an'],'al- is the definite article "the". It is written joined to the word.','الكِتَاب'],
+['الشَّمْس',1,'How do you read this?',['ash-shams','al-shams','as-shams','ish-shams'],'ش is a sun letter: the l of al- goes silent and the ش doubles (see the shadda).','الشَّمْس'],
+['القَمَر',1,'How do you read this?',['al-qamar','aq-qamar','il-qamar','al-qamr'],'ق is a moon letter: the l of al- is pronounced.','القَمَر'],
+['كِتَابٌ',1,'How do you read this?',['kitābun','kitābu','kitābin','kitāban'],'A doubled damma is tanween: "-un". Formal, and usually dropped in speech.','كِتَابٌ'],
+['شُكْرًا',1,'How do you read this?',['shukran','shukrā','shukru','shakara'],'A doubled fatha plus alif is tanween "-an". The alif is silent.','شُكْرًا'],
+['الأُمَم المُتَّحِدَة',1,'What is this?',['the United Nations','the Security Council','the Arab League','the European Union'],'al-umam al-muttaḥida, "the United Nations".','الأُمَم المُتَّحِدَة'],
+['مَجْلِس الأَمْن',1,'What is this?',['the Security Council','the United Nations','the Ministry of Defence','the national army'],'majlis al-amn, "the Security Council". majlis means council.','مَجْلِس الأَمْن'],
+['الجَامِعَة العَرَبِيَّة',1,'What is this?',['the Arab League','the Arab world','the Arabic language','an Arab university'],'al-jāmiʿa al-ʿarabiyya, "the Arab League". jāmiʿa also means university.','الجَامِعَة العَرَبِيَّة'],
+['اِنْتِخَابَات',1,'What does this word mean?',['elections','negotiations','protests','agreements'],'intikhābāt, "elections". ـَات is a common plural ending.','اِنْتِخَابَات']];
+// Roots: [root, core meaning, optional pattern or family note]. Checked entry by entry; keys are the vowelled words exactly as in W and X.
+const ROOTS={
+'كِتَاب':['ك-ت-ب','writing','Same root as maktab (office, desk) and kātib (writer).'],
+'دَرْس':['د-ر-س','studying'],
+'مُدَرِّس':['د-ر-س','studying','mu- at the start marks the person doing it: mudarris, "one who teaches".'],
+'طَبِيب':['ط-ب-ب','medicine, treating'],
+'وَلَد':['و-ل-د','giving birth'],
+'جَمِيل':['ج-م-ل','beauty'],
+'كَبِير':['ك-ب-ر','bigness','Same root as akbar, "bigger, greatest".'],
+'صَغِير':['ص-غ-ر','smallness'],
+'عَالَم':['ع-ل-م','knowing, marking','Same root as ʿilm (knowledge) and ʿalam (flag).'],
+'عَلَم':['ع-ل-م','knowing, marking','A flag is a "mark". Same root as ʿālam (world).'],
+'شَعْب':['ش-ع-ب','branching, people'],
+'مَلِك':['م-ل-ك','owning, ruling','Same root as mamlaka (kingdom).'],
+'وَزِير':['و-ز-ر','bearing a burden','Same root as wizāra (ministry).'],
+'جَيْش':['ج-ي-ش','army, mustering'],
+'حَرْب':['ح-ر-ب','war, fighting'],
+'سِلْم':['س-ل-م','peace, safety','Same root as salām (peace) and islām.'],
+'حُكْم':['ح-ك-م','judging, ruling','Same root as ḥukūma (government) and ḥākim (ruler).'],
+'شَرْق':['ش-ر-ق','sunrise','The east is where the sun rises: al-sharq al-awsaṭ is the Middle East.'],
+'غَرْب':['غ-ر-ب','sunset','The west is where the sun sets: al-maghrib, "the place of sunset", is Morocco.'],
+'مَدْرَسَة':['د-ر-س','studying','ma- marks a place: madrasa, "place of studying".'],
+'جَامِعَة':['ج-م-ع','gathering','Same root as jāmiʿ (mosque) and jumʿa (Friday, the day of gathering).'],
+'دَوْلَة':['د-و-ل','turning, alternating','Originally a turn in power, a dynasty.'],
+'حُكُومَة':['ح-ك-م','judging, ruling','Same root as ḥukm (rule) and ḥākim (ruler).'],
+'سِيَاسَة':['س-و-س','managing, governing','Same root as sāʾis, a groom who manages horses.'],
+'مُسْتَشْفَى':['ش-ف-ي','healing','musta- marks a place where something is sought: "where healing is sought".'],
+'أَمْن':['أ-م-ن','safety, trust','Same root as amīn (trustworthy) and īmān (faith).'],
+'إِسْلَام':['س-ل-م','peace, submission','Same root as salām and silm.'],
+'رَئِيس':['ر-أ-س','head','Same root as raʾs (head).'],
+'سُؤَال':['س-أ-ل','asking'],
+'شُكْرًا':['ش-ك-ر','thanking'],
+'اِنْتِخَابَات':['ن-خ-ب','choosing','intikhāb is a verbal noun (the iftiʿāl pattern); -āt makes it plural.'],
+'مَجْلِس الأَمْن':['ج-ل-س + أ-م-ن','sitting + safety','majlis: ma- marks a place, "a place of sitting", so a council.'],
+'الأُمَم المُتَّحِدَة':['أ-م-م + و-ح-د','nation + oneness','umam is the plural of umma (nation); muttaḥida means "united", from wāḥid (one).'],
+'الجَامِعَة العَرَبِيَّة':['ج-م-ع + ع-ر-ب','gathering + Arab','-iyya turns a noun into an adjective: ʿarabiyya, "Arab".']};
+// Single-root words used in the root quiz. Keep the order: progress is keyed by index.
+const RL=['كِتَاب','مُدَرِّس','طَبِيب','عَالَم','مَلِك','وَزِير','حَرْب','سِلْم','حُكْم','شَرْق','غَرْب','مَدْرَسَة','جَامِعَة','دَوْلَة','حُكُومَة','سِيَاسَة','مُسْتَشْفَى','أَمْن','إِسْلَام','رَئِيس','سُؤَال','اِنْتِخَابَات','شَعْب','جَيْش'];
+/* ---------- Stage 1 vocabulary (Kalima) ---------- */
+// [Arabic, transliteration, English, part of speech, gender, group]. pos: n noun, a adjective, p pronoun, d demonstrative, q question word, x particle or adverb. Keep the order: progress is keyed by index.
+const WPOS=['n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','a','a','a','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n'];
+const WG=['m','m','m','m','m','f','m','f','m','m','m','m','m','m','','','m','m','m','','','','m','m','m','m','m','m','m','m','m','m','m','f','','m','m','m','m','m'];
+const KW=[...W.map((w,i)=>[w[0],w[1],w[2],WPOS[i],WG[i],'From the alphabet trainer']),...[
+['Pronouns',[['أَنَا','anā','I','p'],['أَنْتَ','anta','you (to a man)','p'],['أَنْتِ','anti','you (to a woman)','p'],['هُوَ','huwa','he, it','p'],['هِيَ','hiya','she, it','p'],['نَحْنُ','naḥnu','we','p'],['هُمْ','hum','they','p']]],
+['This and that',[['هٰذَا','hādhā','this (masculine)','d'],['هٰذِهِ','hādhihi','this (feminine)','d'],['ذٰلِكَ','dhālika','that (masculine)','d'],['تِلْكَ','tilka','that (feminine)','d']]],
+['Question words',[['هَلْ','hal','yes/no question marker','q'],['مَا','mā','what','q'],['مَاذَا','mādhā','what (before a verb)','q'],['مَنْ','man','who','q'],['أَيْنَ','ayna','where','q'],['مَتَى','matā','when','q'],['كَيْفَ','kayfa','how','q'],['لِمَاذَا','limādhā','why','q'],['كَمْ','kam','how many, how much','q']]],
+['Little words',[['وَ','wa','and','x'],['فِي','fī','in','x'],['مِنْ','min','from','x'],['إِلَى','ilā','to','x'],['عَلَى','ʿalā','on','x'],['مَعَ','maʿa','with','x'],['لَا','lā','no, not','x'],['نَعَمْ','naʿam','yes','x'],['أَوْ','aw','or','x'],['لٰكِنْ','lākin','but','x'],['عَنْ','ʿan','about','x'],['بَعْدَ','baʿda','after','x']]],
+['People',[['أَب','ab','father','n','m'],['أُمّ','umm','mother','n','f'],['أَخ','akh','brother','n','m'],['أُخْت','ukht','sister','n','f'],['اِبْن','ibn','son','n','m'],['طَالِب','ṭālib','student (man)','n','m'],['طَالِبَة','ṭāliba','student (woman)','n','f'],['مُعَلِّم','muʿallim','teacher','n','m'],['صَدِيق','ṣadīq','friend','n','m'],['صَحَفِيّ','ṣaḥafī','journalist','n','m'],['اِمْرَأَة','imraʾa','woman','n','f'],['أُسْرَة','usra','family','n','f'],['نَاس','nās','people','n','']]],
+['Home and things',[['غُرْفَة','ghurfa','room','n','f'],['سَيَّارَة','sayyāra','car','n','f'],['مَاء','māʾ','water','n','m'],['قَهْوَة','qahwa','coffee','n','f'],['شَاي','shāy','tea','n','m'],['هَاتِف','hātif','phone','n','m'],['مِفْتَاح','miftāḥ','key','n','m'],['كُرْسِيّ','kursī','chair','n','m'],['طَاوِلَة','ṭāwila','table','n','f'],['نَافِذَة','nāfidha','window','n','f'],['سَرِير','sarīr','bed','n','m'],['صُورَة','ṣūra','picture','n','f'],['وَرَقَة','waraqa','sheet of paper','n','f'],['حَقِيبَة','ḥaqība','bag','n','f']]],
+['Places',[['مَدِينَة','madīna','city','n','f'],['بَلَد','balad','country','n','m'],['شَارِع','shāriʿ','street','n','m'],['مَكْتَب','maktab','office, desk','n','m'],['مَطْعَم','maṭʿam','restaurant','n','m'],['مَسْجِد','masjid','mosque','n','m'],['مَكْتَبَة','maktaba','library, bookshop','n','f'],['مَطَار','maṭār','airport','n','m'],['فُنْدُق','funduq','hotel','n','m'],['قَرْيَة','qarya','village','n','f']]],
+['Food and drink',[['طَعَام','ṭaʿām','food','n','m'],['لَحْم','laḥm','meat','n','m'],['دَجَاج','dajāj','chicken','n','m'],['أَرُزّ','aruzz','rice','n','m'],['حَلِيب','ḥalīb','milk','n','m'],['تُفَّاحَة','tuffāḥa','apple','n','f'],['سُكَّر','sukkar','sugar','n','m'],['بَيْض','bayḍ','eggs','n','m'],['فَاكِهَة','fākiha','fruit','n','f']]],
+['Time',[['وَقْت','waqt','time','n','m'],['سَاعَة','sāʿa','hour, clock','n','f'],['أُسْبُوع','usbūʿ','week','n','m'],['شَهْر','shahr','month','n','m'],['سَنَة','sana','year','n','f'],['غَدًا','ghadan','tomorrow','x'],['أَمْس','ams','yesterday','x'],['صَبَاح','ṣabāḥ','morning','n','m'],['مَسَاء','masāʾ','evening','n','m']]],
+['Describing words',[['طَوِيل','ṭawīl','long, tall','a'],['قَصِير','qaṣīr','short','a'],['جَدِيد','jadīd','new','a'],['قَدِيم','qadīm','old (things)','a'],['سَعِيد','saʿīd','happy','a'],['مَشْغُول','mashghūl','busy','a'],['حَارّ','ḥārr','hot','a'],['بَارِد','bārid','cold','a'],['سَهْل','sahl','easy','a'],['صَعْب','ṣaʿb','difficult','a'],['كَثِير','kathīr','many, a lot','a'],['قَلِيل','qalīl','few, a little','a'],['جَيِّد','jayyid','good','a'],['سَيِّئ','sayyiʾ','bad','a'],['قَرِيب','qarīb','near','a'],['بَعِيد','baʿīd','far','a'],['مُهِمّ','muhimm','important','a'],['عَرَبِيّ','ʿarabī','Arab, Arabic','a']]],
+['News words',[['خَبَر','khabar','news item','n','m'],['مُظَاهَرَة','muẓāhara','protest, demonstration','n','f'],['اِتِّفَاق','ittifāq','agreement','n','m'],['قَرَار','qarār','decision','n','m'],['اِقْتِصَاد','iqtiṣād','economy','n','m'],['بَرْلَمَان','barlamān','parliament','n','m'],['سَفِير','safīr','ambassador','n','m'],['حُدُود','ḥudūd','borders','n',''],['أَزْمَة','azma','crisis','n','f']]],
+['Everyday',[['عَمَل','ʿamal','work','n','m'],['لُغَة','lugha','language','n','f'],['اِسْم','ism','name','n','m'],['كَلِمَة','kalima','word','n','f'],['سَلَام','salām','peace, hello','n','m'],['جُمْلَة','jumla','sentence','n','f']]]
+].flatMap(([g,ws])=>ws.map(w=>[w[0],w[1],w[2],w[3],w[4]||'',g]))];
+const KGROUPS=[...new Set(KW.map(w=>w[5]))];
+const KI=Object.fromEntries(KW.map((w,i)=>[w[0],i]));
+// Gap-fill sentences: [sentence with ___, answer, [wrong options], English]. Keep the order: progress is keyed by index.
+const GAP=[
+['أَنَا ___ فِي الْجَامِعَة','طَالِب',['بَيْت','قَلَم','شَارِع'],'I am a student at the university.'],
+['هٰذِهِ ___ جَدِيدَة','سَيَّارَة',['قَلَم','بَيْت','هَاتِف'],'This is a new car. (هٰذِهِ and جَدِيدَة are feminine, so the noun must be too.)'],
+['هٰذَا ___ كَبِير','بَيْت',['مَدِينَة','سَيَّارَة','غُرْفَة'],'This is a big house. (هٰذَا and كَبِير are masculine.)'],
+['الْكِتَاب ___ الطَّاوِلَة','عَلَى',['مَنْ','لَا','أَيْنَ'],'The book is on the table.'],
+['أَيْنَ الْمُعَلِّم؟ هُوَ فِي ___','الْمَكْتَب',['الْقَمَر','الْخُبْز','الْمِلْح'],'Where is the teacher? He is in the office.'],
+['الشَّاي ___','حَارّ',['طَوِيل','سَعِيد','مَشْغُول'],'The tea is hot.'],
+['الْمَاء ___','بَارِد',['سَعِيد','طَوِيل','عَرَبِيّ'],'The water is cold.'],
+['هُوَ ___ فِي جَرِيدَة','صَحَفِيّ',['خُبْز','شَارِع','مَاء'],'He is a journalist at a newspaper.'],
+['قَرَار ___ الْأُمَم الْمُتَّحِدَة','مِنَ',['هَلْ','لَا','كَيْفَ'],'A decision from the United Nations. (مِنْ becomes مِنَ before al-.)'],
+['مُظَاهَرَة ___ الشَّارِع','فِي',['مَنْ','مَا','هَلْ'],'A protest in the street.'],
+['الْأَزْمَة ___','صَعْبَة',['صَعْب','كَبِير','قَدِيم'],'The crisis is difficult. (أَزْمَة is feminine, so the adjective takes ة.)'],
+['هِيَ ___ مِنْ لُبْنَان','طَالِبَة',['طَالِب','مُعَلِّم','وَلَد'],'She is a student from Lebanon.'],
+['أُرِيد ___ مِنْ فَضْلِك','شَاي',['أَب','سَنَة','شَهْر'],'I want tea, please.'],
+['الْفُنْدُق ___ مِنَ الْمَطَار','قَرِيب',['قَرِيبَة','جَمِيلَة','صَغِيرَة'],'The hotel is near the airport. (فُنْدُق is masculine, so no ة.)'],
+['هٰذِهِ ___ قَدِيمَة','مَدِينَة',['بَلَد','شَارِع','مَطْعَم'],'This is an old city.'],
+['الْهَاتِف ___ الْحَقِيبَة','فِي',['هَلْ','مَنْ','لِمَاذَا'],'The phone is in the bag.'],
+['الْوَلَد ___ الْبِنْت','مَعَ',['مَا','كَيْفَ','هَلْ'],'The boy is with the girl.'],
+['الِاقْتِصَاد فِي ___','أَزْمَة',['سَعِيد','قَلَم','لَيْل'],'The economy is in crisis.'],
+['السَّفِير ___ مِصْر','مِنْ',['لَا','مَتَى','أَوْ'],'The ambassador is from Egypt.'],
+['صَبَاح ___','الْخَيْر',['الْقَمَر','الْبَحْر','الشَّمْس'],'Good morning. (Literally "morning of goodness".)'],
+['___ بِنْت جَمِيلَة','هٰذِهِ',['هٰذَا','ذٰلِكَ','هُوَ'],'This is a beautiful girl.'],
+['___ صَدِيق مِنَ الْمَغْرِب','هُوَ',['هِيَ','أَنْتِ','هٰذِهِ'],'He is a friend from Morocco.'],
+['الْبَرْلَمَان فِي ___ الْمَدِينَة','وَسَط',['مَاء','لَحْم','سُكَّر'],'Parliament is in the centre of the city. (وَسَط wasaṭ, "middle", same root as al-awsaṭ in "the Middle East".)'],
+['الِامْتِحَان ___ أَمْ صَعْب؟','سَهْل',['سَهْلَة','قَصِيرَة','سَعِيدَة'],'Is the exam easy or hard? (أَمْ, "or", is used in questions.)']];
+
+/* ---------- Stage 1 grammar (Qawa'id) ---------- */
+const PRON=[['أَنَا','I (said by a man)','m','I am'],['أَنَا','I (said by a woman)','f','I am'],['أَنْتَ','You (to a man)','m','You are'],['أَنْتِ','You (to a woman)','f','You are'],['هُوَ','He','m','He is'],['هِيَ','She','f','She is']];
+const PRED=[['طَالِب','a student'],['مُعَلِّم','a teacher'],['صَدِيق','a friend'],['صَحَفِيّ','a journalist'],['سَعِيد','happy'],['مَشْغُول','busy']];
+const fem=w=>w+'َة';
+// Nouns and adjectives for sentence and agreement drills: [index in KW]
+const SN=['بَيْت','كِتَاب','قَلَم','مَكْتَب','فُنْدُق','شَارِع','مَطْعَم','بَلَد','مَدِينَة','سَيَّارَة','غُرْفَة','طَاوِلَة','قَرْيَة','حَقِيبَة'].map(w=>KI[w]);
+const SA=['كَبِير','صَغِير','جَمِيل','جَدِيد','قَدِيم','بَعِيد','قَرِيب'].map(w=>KI[w]);
+const GNOUN=KW.map((w,i)=>i).filter(i=>KW[i][3]==='n'&&KW[i][4]&&!KW[i][0].includes(' '));
+const MASS=['خُبْز','مِلْح','ذَهَب','ثَلْج','زَيْت','نُور','سِلْم','نَفْط','حُكْم','لَيْل','يَوْم','مَاء','قَهْوَة','شَاي','سُكَّر','بَيْض','لَحْم','دَجَاج','أَرُزّ','حَلِيب','طَعَام','صَبَاح','مَسَاء','وَقْت','عَمَل','سَلَام','اِقْتِصَاد','ظُهْر','شَرْق','غَرْب','عَالَم','حُدُود'];
+const DNOUN=GNOUN.filter(i=>!MASS.includes(KW[i][0]));
+const QW=['هَلْ','مَا','مَنْ','أَيْنَ','مَتَى','كَيْفَ','كَمْ'];
+// [sentence with ___, answer, English]
+const QG=[['___ اسْمُكَ؟','مَا','What is your name?'],['___ أَنْتَ؟','مَنْ','Who are you?'],['___ الْجَامِعَة؟','أَيْنَ','Where is the university?'],['___ حَالُكَ؟','كَيْفَ','How are you?'],['___ أَنْتَ طَالِب؟','هَلْ','Are you a student?'],['___ هٰذَا؟','مَا','What is this?'],['___ هٰذِهِ؟','مَنْ','Who is this? (a woman)'],['___ الْمَطَار؟','أَيْنَ','Where is the airport?'],['___ الِامْتِحَان؟','مَتَى','When is the exam?'],['___ سَاعَة؟','كَمْ','How many hours?'],['___ الْفُنْدُق قَرِيب؟','هَلْ','Is the hotel near?'],['___ السَّفِير؟','مَنْ','Who is the ambassador?'],['___ الْقَهْوَة؟','كَيْفَ','How is the coffee?'],['___ الْمُظَاهَرَة؟','مَتَى','When is the protest?']];
+const GRULE={
+ g:['Masculine or feminine','Every noun is masculine or feminine. Most feminine nouns end in <bdi class="ar">ة</bdi>: <bdi class="ar">سَيَّارَة مَدِينَة غُرْفَة</bdi>. Almost everything else is masculine. Learn the exceptions as you meet them: female people (<bdi class="ar">بِنْت أُمّ أُخْت</bdi>) and a few by convention (<bdi class="ar">شَمْس حَرْب</bdi>).'],
+ d:['This and that','<b>this</b> = <bdi class="ar">هٰذَا</bdi> (m) or <bdi class="ar">هٰذِهِ</bdi> (f). <b>that</b> = <bdi class="ar">ذٰلِكَ</bdi> (m) or <bdi class="ar">تِلْكَ</bdi> (f). Match the noun: <bdi class="ar">هٰذَا كِتَاب</bdi> "this is a book", <bdi class="ar">هٰذِهِ سَيَّارَة</bdi> "this is a car". Arabic has no word for "is" here.'],
+ p:['Pronouns and agreement','<bdi class="ar">أَنَا</bdi> I, <bdi class="ar">أَنْتَ</bdi> you (m), <bdi class="ar">أَنْتِ</bdi> you (f), <bdi class="ar">هُوَ</bdi> he, <bdi class="ar">هِيَ</bdi> she. "She is a student" is just <bdi class="ar">هِيَ طَالِبَة</bdi>: no "is", no "a", and the word takes <bdi class="ar">ة</bdi> because it describes a woman.'],
+ s:['Sentence or phrase','al- decides the meaning. <bdi class="ar">بَيْت كَبِير</bdi> "a big house" (neither has al-). <bdi class="ar">الْبَيْت الْكَبِير</bdi> "the big house" (both have al-). <bdi class="ar">الْبَيْت كَبِير</bdi> "the house is big" (only the noun has al-: that makes a sentence). Put <bdi class="ar">هَلْ</bdi> in front to ask a yes/no question.'],
+ a:['Adjective agreement','Adjectives come <b>after</b> the noun and copy it: add <bdi class="ar">ة</bdi> for a feminine noun, and add al- if the noun has al-. <bdi class="ar">سَيَّارَة جَدِيدَة</bdi> "a new car", <bdi class="ar">السَّيَّارَة الْجَدِيدَة</bdi> "the new car".'],
+ q:['Question words','<bdi class="ar">هَلْ</bdi> yes/no, <bdi class="ar">مَا</bdi> what, <bdi class="ar">مَنْ</bdi> who, <bdi class="ar">أَيْنَ</bdi> where, <bdi class="ar">مَتَى</bdi> when, <bdi class="ar">كَيْفَ</bdi> how, <bdi class="ar">كَمْ</bdi> how many. They go at the start; the rest of the sentence stays the same.']};
+
+const CAT={name:'Names',rname:'Names',sound:'Sounds',rsound:'Sounds',listen:'Listening',form:'Forms',rform:'Forms',join:'Forms',syl:'Vowels',wread:'Words',wmean:'Words',wrev:'Words',x:'Headline',sun:'Headline',spot:'Connected script',bare:'Unvowelled',root:'Roots',ken:'Vocabulary',kar:'Vocabulary',klisten:'Vocabulary',gap:'Words in sentences'};
+const LETCATS=['Names','Sounds','Listening','Forms','Vowels','Words','Headline','Connected script','Unvowelled','Roots'];
+const forms=l=>({Isolated:l.c,Initial:l.j?l.c+ZWJ:l.c,Medial:l.j?ZWJ+l.c+ZWJ:ZWJ+l.c,Final:ZWJ+l.c});
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const $=s=>document.querySelector(s);
+
+/* ---------- progress + spaced repetition ---------- */
+const KEY='harf-progress-v1',INT=[0,6e5,864e5,2592e5,6048e5,13824e5];
+const blank=()=>({items:{},streak:{day:'',n:0},t:0,u:0,conf:{},ty:{},hist:[],best:{},seen:{},cw:[],gates:[],pause:{},done:{},wlog:{},stage:1});
+let P=blank();try{P=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
+const R=k=>P.items[k];
+const box=k=>(R(k)||{}).b||0;
+function initU(){if(P.u>=4)return;const idx=Math.max(-1,...L.map((l,i)=>R('L:'+l.c)?i:-1));P.u=Math.min(28,Math.max(4,(Math.floor(idx/4)+1)*4))}
+initU();
+const UL=()=>L.slice(0,P.u);
+function grade(k,ok,type,cat){const now=Date.now(),r=Object.assign({b:0,d:0,n:0,w:0},R(k));
+ if(ok){if(r.d<=now){r.b=Math.min(5,r.b+1);r.d=now+INT[r.b]}}else{r.w++;r.b=Math.max(0,r.b-2);r.d=now+INT[r.b];r.lt=type;r.lw=now}
+ r.n++;r.t=now;P.items[k]=r;
+ const c=cat||CAT[type];if(c){const s=P.ty[c]||[0,0];s[1]++;if(ok)s[0]++;P.ty[c]=s}
+ const t=day();if(P.streak.day!==t)P.streak={day:t,n:P.streak.day===yest()||(P.pause||{})[weekKey()]&&P.streak.n?P.streak.n+1:1};save()}
+function confuse(a,b){if(!a||!b||a===b)return;const k=[a,b].sort().join('');P.conf[k]=(P.conf[k]||0)+1}
+const streak=()=>[day(),yest()].includes(P.streak.day)||(P.pause||{})[weekKey()]?P.streak.n:0;
+const known=()=>L.filter(l=>box('L:'+l.c)>=2).length;
+const ready=()=>P.u<28&&UL().every(l=>box('L:'+l.c)>=2);
+function cands(){const u=P.u,ls=UL(),c=ls.map(l=>'L:'+l.c);
+ if(u>=8)ls.filter(l=>l.t).forEach(l=>SYL.forEach(s=>c.push('V:'+l.c+s.k)));
+ if(u>=16)W.forEach((w,i)=>{if([...w[0]].every(ch=>!/[ء-ي]/.test(ch)||ls.some(l=>l.c===ch)))c.push('W:'+i)});
+ if(u>=28){X.forEach((_,i)=>c.push('X:'+i));[...ORDER].forEach(ch=>c.push('S:'+ch));RL.forEach((_,i)=>c.push('R:'+i))}
+ return [...new Set([...c,...Object.keys(P.items)])].filter(valid)}
+const valid=k=>{const t=k[0],v=k.slice(2);return t==='L'?!!byC[v]:t==='V'?!!byC[v[0]]&&!!SYL.find(s=>s.k===v.slice(1)):t==='W'?!!W[+v]:t==='X'?!!X[+v]:t==='S'?!!byC[v]:t==='R'?!!RL[+v]:false};
+const dueKeys=()=>cands().filter(k=>R(k)&&R(k).d<=Date.now());
+const missKeys=()=>cands().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
+
+/* ---------- storage + sync ----------
+   Progress lives in localStorage on each device (key KEY). Optional sync: a secret GitHub gist
+   holding one file, harf-progress.json, written with a fine-grained token (Gists: write) that the
+   user pastes into the Sync tab. Each device merges the gist into local progress on open and when
+   the app comes back to the foreground, and writes back after changes (debounced). */
+const GK='harf-gist-token',GI='harf-gist-id',GF='harf-progress.json',GAPI='https://api.github.com';
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
+let gTok=lsGet(GK),gId=lsGet(GI),lastPull=0,lastSync=0;
+let ref=null,writing=false,again=false,timer=0,syncMsg='Progress is saved on this device.';
+const OKMSG=()=>'Progress synced'+(lastSync?' at '+new Date(lastSync).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'. It follows you between phone and laptop.';
+function save(){P.t=Date.now();if(typeof wordsKnown==='function'){const n=wordsKnown();if(n||P.wlog[day()])P.wlog[day()]=n}try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(ref){clearTimeout(timer);timer=setTimeout(flush,8000)}}
+async function flush(){timer=0;if(!ref)return;if(writing){again=true;return}writing=true;
+ try{await ref.set(JSON.parse(JSON.stringify(P)));lastSync=Date.now();setSync(OKMSG())}
+ catch(e){setSync(syncErr(e))}
+ writing=false;if(again){again=false;flush()}}
+function setSync(m){syncMsg=m;document.querySelectorAll('.sync-msg,#sync').forEach(e=>e.textContent=m)}
+const syncErr=e=>e&&e.status===401?'GitHub rejected the sync token (expired or revoked). Paste a new one in the Sync tab.':e&&e.status===403||e&&e.status===404?'The sync token cannot reach your gists. It needs the Gists permission set to “Read and write”.':'Could not reach GitHub just now. Progress is saved on this device and will sync later.';
+function gh(path,o={}){const h={Authorization:'Bearer '+gTok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};if(o.body)h['Content-Type']='application/json';
+ return fetch(GAPI+path,{...o,headers:h,cache:'no-store'}).then(async r=>{if(!r.ok)throw Object.assign(new Error('GitHub '+r.status),{status:r.status});return r.status===204?null:r.json()})}
+async function findGist(){for(let pg=1;pg<=10;pg++){const l=await gh('/gists?per_page=100&page='+pg);const g=l.find(x=>x.files&&x.files[GF]);if(g)return g.id;if(l.length<100)break}return''}
+async function readGist(){const g=await gh('/gists/'+gId),f=g.files&&g.files[GF];if(!f)return null;let t=f.content;if(f.truncated)t=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text());try{return JSON.parse(t)}catch(e){return null}}
+const gistRef={set:d=>gh('/gists/'+gId,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:JSON.stringify(d)}}})})};
+function merge(a,b){const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items};for(const[k,v]of Object.entries(b.items||{}))if(!o.items[k]||(v.t||0)>(o.items[k].t||0))o.items[k]=v;
+ const sa=a.streak||{},sb=b.streak||{};o.streak=(sb.day||'')>(sa.day||'')||(sb.day===sa.day&&sb.n>sa.n)?sb:sa;o.t=Math.max(a.t||0,b.t||0);
+ o.u=Math.max(a.u||0,b.u||0);o.conf={...(n.conf||{})};o.ty={...(n.ty||{})};o.hist=[...(n.hist||[])];o.seen={...(a.seen||{}),...(b.seen||{})};
+ const ba=a.best||{},bb=b.best||{};for(const k of new Set([...Object.keys(ba),...Object.keys(bb)]))o.best[k]=Math.max(ba[k]||0,bb[k]||0);
+ o.cw=((b.cw||[]).length>(a.cw||[]).length?b.cw:a.cw)||[];const gs=[...(a.gates||[]),...(b.gates||[])];o.gates=gs.filter((g,i)=>gs.findIndex(h=>h.t===g.t)===i).sort((x,y)=>x.t-y.t);
+ o.pause={...(a.pause||{}),...(b.pause||{})};o.done={...(a.done||{})};for(const[k,v]of Object.entries(b.done||{}))o.done[k]={...(o.done[k]||{}),...v};
+ o.wlog={...(a.wlog||{})};for(const[k,v]of Object.entries(b.wlog||{}))o.wlog[k]=Math.max(o.wlog[k]||0,v);o.stage=Math.max(a.stage||1,b.stage||1);o.wq=n.wq;o.wg=n.wg;return o}
+async function initSync(){if(!gTok){ref=null;setSync('Progress is saved on this device only. Turn on sync in the Sync tab to share it between phone and laptop.');return}
+ if(!navigator.onLine){setSync('Offline. Progress is saved on this device and will sync when you are back online.');return}
+ lastPull=Date.now();
+ try{if(!gId)gId=await findGist();let remote=null;
+  if(gId){try{remote=await readGist()}catch(e){if(e.status===404)gId='';else throw e}}
+  if(!gId){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Harf Arabic progress (written by the Harf app; do not rename the file)',public:false,files:{[GF]:{content:JSON.stringify(P)}}})});gId=g.id;remote=JSON.parse(JSON.stringify(P))}
+  lsSet(GI,gId);ref=gistRef;const before=JSON.stringify(P);
+  if(remote){P=merge(P,remote);initU();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+  if(!remote||JSON.stringify(remote)!==JSON.stringify(P))await flush();else{lastSync=Date.now();setSync(OKMSG())}
+  if(view==='home'&&before!==JSON.stringify(P))home();
+ }catch(e){setSync(syncErr(e))}}
+function exportProgress(){const b=new Blob([JSON.stringify(P,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='harf-progress-'+day()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function importProgress(txt){let d;try{d=JSON.parse(txt)}catch(e){return toast('That file is not Harf progress.')}
+ if(d&&d.data&&d.data.items)d=d.data;if(!d||typeof d!=='object'||!d.items)return toast('That file is not Harf progress.');
+ P=merge(P,d);initU();save();if(ref)flush();home();toast('Progress imported and merged.')}
+
+/* ---------- audio ---------- */
+const voice=()=>{if(!('speechSynthesis' in window))return null;const vs=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang));return vs.find(v=>/natural|online|neural|premium|enhanced/i.test(v.name))||vs.find(v=>/^ar-SA/i.test(v.lang))||vs[0]||null};
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+// Native letter-name recordings: Ruaa GHAREEB, CC BY-SA 4.0, Wikimedia Commons (Category:Arabic pronunciation). Mapping confirmed against the speaker's own lesson page on Wikiversity. Trimmed and re-encoded.
+const REC={'ا':'Alif_A','ب':'Baaudio','ت':'Taaudio','ث':'Thaaudio','ج':'Jeemaudio','ح':'Haaudio','خ':'Khaaudio','د':'Dalaudio','ذ':'Dzalaudio','ر':'RAAUDIO','ز':'ZaiAUDIO','س':'Senaudio','ش':'Shenaudio','ص':'Sadaudio','ض':'Ddadaudio','ط':'Ttaaudio','ظ':'Dddaudio','ع':'Aaaudio','غ':'Ghaudio','ف':'Faaudio','ق':'Qafaudio','ك':'Kafaudio','ل':'Lamudio','م':'Maudio','ن':'Naudio','ه':'Haaaudio','و':'Wawaudio','ي':'Yaaudio'};
+const ttsOk=()=>!!voice();
+// Native word recordings (Shtooka Project, CC BY 3.0 US), keyed by the vowelled word exactly as in the word lists.
+const WAUD={"بَاب": "bab.mp3", "بَيْت": "bayt.mp3", "قَلَم": "qalam.mp3", "شَمْس": "shams.mp3", "قَمَر": "qamar.mp3", "بَحْر": "bahr.mp3", "لَيْل": "layl.mp3", "مِلْح": "milh.mp3", "سُوق": "suq.mp3", "طَبِيب": "tabib.mp3", "جَمِيل": "jamil.mp3", "صَغِير": "saghir.mp3", "ذَهَب": "dhahab.mp3", "زَيْت": "zayt.mp3", "عَالَم": "aalam.mp3", "شَعْب": "shaab.mp3", "مَلِك": "malik.mp3", "وَزِير": "wazir.mp3", "جَيْش": "jaysh.mp3", "حَرْب": "harb.mp3", "نَفْط": "naft.mp3", "حُكْم": "hukm.mp3", "شَرْق": "sharq.mp3", "غَرْب": "gharb.mp3", "جَامِعَة": "jamia.mp3", "دَوْلَة": "dawla.mp3", "سِيَاسَة": "siyasa.mp3", "أَمْن": "amn.mp3", "سُؤَال": "suaal.mp3", "كِتَابٌ": "kitabun.mp3", "شُكْرًا": "shukran.mp3"};
+const WAUD_CREDIT=Object.keys(WAUD).length?' Word recordings: Shtooka Project (Nhaily Mustapha, Zannane Mohamed; Vion Nicolas, Heulin Frédéric), <a href="https://creativecommons.org/licenses/by/3.0/us/">CC BY 3.0 US</a>, via Wikimedia Commons; trimmed and re-encoded.':'';
+const hasAudio=()=>true;
+function playRec(c){if(!REC[c])return false;const a=new Audio('audio/'+REC[c]+'.mp3');a.play().catch(()=>say(byC[c].a));return true}
+function hear(c,x){if(!(c&&playRec(c)))say(x)}
+function browserSay(x){const v=voice();if(!v){toast('No Arabic voice on this device. On iPhone add one in Settings, Accessibility, Spoken Content, Voices.');return}
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.voice=v;u.lang=v.lang;u.rate=.75;speechSynthesis.speak(u)}
+function say(x){if(WAUD[x]){const a=new Audio('audio-words/'+WAUD[x]);a.play().catch(()=>{delete WAUD[x];say(x)});return}browserSay(x)}
+const sound=l=>l.c==='ا'?'آ':[FA,KA,DA].map(m=>l.c+m).join(' ');
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),3500)}
+
+/* ---------- question builders ---------- */
+function distract(l,pool,f=()=>true,soundFirst=false){const ok=x=>x&&x!==l&&f(x),out=[];
+ const fam0=(FAM.find(s=>s.includes(l.c))||'').split('').map(c=>byC[c]).filter(ok),sa=(SND.find(s=>s.includes(l.c))||'').split('').map(c=>byC[c]).filter(ok);
+ const fam=soundFirst?[...sa,...sa,...fam0]:[...fam0,...sa];
+ const cf=Object.entries(P.conf).filter(([k])=>k.includes(l.c)).sort((a,b)=>b[1]-a[1]).map(([k])=>byC[[...k].find(c=>c!==l.c)]).filter(ok);
+ for(const x of [...(soundFirst?fam.slice(0,3):shuffle(fam).slice(0,2)),...cf.slice(0,2),...shuffle(pool.length>4?pool:L),...shuffle(L)])if(ok(x)&&!out.includes(x)&&out.length<3)out.push(x);return out}
+function mc(right,wrong,lab){const o=shuffle([right,...wrong]);return{opts:o.map(lab),ans:o.indexOf(right),optL:o}}
+const qtypes=()=>{const t=['name','rname','sound','rsound','form','rform'];if(hasAudio())t.push('listen');if(P.u>=8)t.push('spot');return t};
+function letterQ(l,type,pool){const k='L:'+l.c,b={k,type,re:()=>letterQ(l,type,pool),sayx:l.a,after:`<span class="ar">${l.c}</span> is ${l.n}, sound “${l.s}”.`,why:l.h};
+ if(type==='name')return{...b,p:'Which letter is this?',g:l.c,...mc(l,distract(l,pool),x=>x.n)};
+ if(type==='rname')return{...b,p:`Which one is <b>${l.n}</b>?`,ar:1,...mc(l,distract(l,pool),x=>x.c)};
+ if(type==='sound')return{...b,p:'What sound does it make?',g:l.c,sayx:sound(l),...mc(l,distract(l,pool,x=>x.s!==l.s,true),x=>x.s)};
+ if(type==='rsound')return{...b,p:`Which letter makes the sound <b>“${l.s}”</b>?`,ar:1,sayx:sound(l),...mc(l,distract(l,pool,x=>x.s!==l.s,true),x=>x.c)};
+ if(type==='listen'&&!REC[l.c]&&!ttsOk())return letterQ(l,'name',pool);
+ if(type==='listen')return{...b,p:'Tap the letter you hear',audio:l.a,audioC:l.c,ar:1,...mc(l,distract(l,pool,()=>true,true),x=>x.c)};
+ if(type==='spot'){const ws=[...W.map(w=>w[0]),...X.filter(x=>x[1]&&!x[0].includes(' ')).map(x=>x[0])].map(strip).filter(w=>w.includes(l.c)&&[...w].length>=3);
+  if(!ws.length)return letterQ(l,'name',pool);const w=pick(ws),ch=[...w],parts=`Letter by letter: <bdi class="ar">${ch.join(' ')}</bdi>`;
+  if(Math.random()<.5){const idx=ch.map((c,i)=>c===l.c?i:-1).filter(i=>i>=0),i=pick(idx),ord=i===ch.length-1?'last':ORD[i];
+   const d=[...new Set([...shuffle([...new Set(ch)].filter(c=>c!==l.c&&c!==ch[i]).map(c=>byC[c]).filter(Boolean)),...distract(l,pool)])].filter(x=>x!==l).slice(0,3);
+   return{...b,p:`Reading right to left, which is the <b>${ord}</b> letter of this word?`,word:w,ar:1,...mc(l,d,x=>x.c),after:parts}}
+  return{...b,p:'Which of these letters is in this word?',word:w,ar:1,...mc(l,distract(l,pool,x=>!ch.includes(x.c)),x=>x.c),after:parts}}
+ if(type==='form'){const pos=l.j?pick(['Initial','Medial','Final']):pick(['Medial','Final']);
+  return{...b,why:FORMNOTE[l.c]||l.h,p:`This letter is in its <b>${pos.toLowerCase()}</b> form. Which letter is it?`,g:forms(l)[pos],ar:1,...mc(l,distract(l,pool),x=>x.c),after:`${b.after} ${pos} form: <span class="ar">${forms(l)[pos]}</span>`}}
+ if(type==='rform'){const pos=pick(['Initial','Medial','Final']);
+  return{...b,why:FORMNOTE[l.c]||l.h,p:`Which is the <b>${pos.toLowerCase()}</b> form of ${l.n} <span class="ar">${l.c}</span>?`,ar:1,...mc(l,distract(l,pool),x=>forms(x)[pos]),after:`${pos} form of ${l.n}: <span class="ar">${forms(l)[pos]}</span>`}}
+ return{...b,p:`Does ${l.n} join to the letter after it?`,g:l.c,opts:['Yes, it joins','No, never'],ans:l.j?0:1,after:l.j?`${l.n} joins on both sides.`:`${l.n} is one of the six letters (ا د ذ ر ز و) that never join forward.`}}
+function sylQ(l,s){const txt=l.c+s.m+s.x,right=l.t+s.k,sim=distract(l,UL(),x=>!!x.t&&x.t!==l.t)[0];
+ const w=[...new Set([...shuffle(SYL.filter(o=>o!==s)).slice(0,2).map(o=>l.t+o.k),sim.t+s.k])].filter(x=>x!==right).slice(0,3),o=shuffle([right,...w]);
+ return{k:'V:'+l.c+s.k,type:'syl',re:()=>sylQ(l,s),p:'How do you read this?',g:txt,opts:o,ans:o.indexOf(right),sayx:txt,after:`${l.n} + ${s.k} = ${right}`,why:s.d}}
+function wordQ(i,type=pick(['wread','wmean','wrev']),bare=box('W:'+i)>=3){const w=W[i],o=shuffle([w,...shuffle(W.filter(x=>x!==w)).slice(0,3)]),sh=t=>bare?strip(t):t,nb=bare?'<b>No vowel marks.</b> ':'';
+ const b={k:'W:'+i,type,cat:bare?'Unvowelled':undefined,re:()=>wordQ(i,type,bare),sayx:w[0],after:`<span class="ar">${w[0]}</span> ${w[1]}, “${w[2]}”${rootLine(w[0])}`,ans:o.indexOf(w)};
+ if(type==='wread')return{...b,p:nb+'How do you read this word?',word:sh(w[0]),opts:o.map(x=>x[1])};
+ if(type==='wmean')return{...b,p:nb+'What does this word mean?',word:sh(w[0]),opts:o.map(x=>x[2])};
+ return{...b,p:`${nb}Which word means <b>${w[2]}</b>?`,ar:1,opts:o.map(x=>sh(x[0]))}}
+function rootLine(w){const r=ROOTS[w];return r?`<span class="why root">Root <bdi class="ar">${r[0]}</bdi>: ${r[1]}.${r[2]?' '+r[2]:''}</span>`:''}
+function rootQ(i,bare=box('R:'+i)>=3){const w=RL[i],r=ROOTS[w][0],others=shuffle([...new Set(RL.map(x=>ROOTS[x][0]).filter(x=>x!==r))]).slice(0,3),o=shuffle([r,...others]);
+ return{k:'R:'+i,type:'root',re:()=>rootQ(i,bare),p:'Which three-letter root does this word come from?',word:bare?strip(w):w,ar:1,opts:o.map(x=>`<bdi>${x}</bdi>`),ans:o.indexOf(r),sayx:w,after:`<span class="ar">${w}</span>${rootLine(w)}`,why:'Look for the three consonants that carry the meaning; prefixes like ma-, mu-, musta- and endings like ة or ات are added around them.'}}
+function extraQ(i,bare=false){const[x,isW,p,a,why,sx]=X[i],o=shuffle(a);return{k:'X:'+i,type:'x',cat:bare?'Unvowelled':undefined,re:()=>extraQ(i,bare),p:(bare?'<b>No vowel marks.</b> ':'')+p,[isW?'word':'g']:bare?strip(x):x,opts:o,ans:o.indexOf(a[0]),sayx:sx,after:why+(isW?rootLine(x):'')}}
+const XBARE=[4,5,19,20,21,22];
+function sunQ(c){const l=byC[c],sun=SUN.includes(c),o=['Sun letter: the l of al- goes silent','Moon letter: the l of al- is said'];
+ return{k:'S:'+c,type:'sun',re:()=>sunQ(c),p:`Put al- in front of ${l.n}. Sun letter or moon letter?`,g:c,opts:o,ans:sun?0:1,sayx:l.a,
+  after:sun?`Sun letter: al + ${l.t} is said “a${l.t}-${l.t}…”.`:`Moon letter: said “al-${l.t}…”.`,why:'Sun letters are made with the tongue tip: ت ث د ذ ر ز س ش ص ض ط ظ ل ن.'}}
+const pickType=(k,types)=>{const r=R(k);return r&&r.lt&&types.includes(r.lt)&&Math.random()<.5?r.lt:pick(types)};
+function qFor(k,types){const t=k[0],v=k.slice(2);
+ if(t==='L')return letterQ(byC[v],pickType(k,types||qtypes()),UL());
+ if(t==='V')return sylQ(byC[v[0]],SYL.find(s=>s.k===v.slice(1)));
+ if(t==='W')return wordQ(+v,pickType(k,['wread','wmean','wrev']));
+ if(t==='X')return extraQ(+v);if(t==='R')return rootQ(+v);return sunQ(v)}
+function withIntros(qs){const out=[];for(const q of qs){
+ if(q.type==='syl'&&!P.seen.vow&&!out.some(x=>x.intro==='V'))out.push({intro:'V'});
+ if((q.type==='x'||q.type==='sun')&&!P.seen.x&&!out.some(x=>x.intro==='X'))out.push({intro:'X'});out.push(q)}return out}
+const weakFirst=ls=>shuffle(ls).sort((a,b)=>box('L:'+a.c)-box('L:'+b.c));
+const spread=(arr,n)=>Array.from({length:n},(_,i)=>arr[i%arr.length]);
+
+/* ---------- sessions ---------- */
+let view='home',S=null,timerQ=0,tick=0;
+function run(title,qs,again,mode,extra={}){clearInterval(tick);S={title,qs,i:0,right:0,wrong:0,miss:new Set(),log:[],again,mode,...extra};quiz()}
+function startTest(){const now=Date.now(),qs=[],later=[];let fresh=[];
+ if(ready()){fresh=L.slice(P.u,P.u+4);P.u+=4;save()}
+ const pool=UL();fresh=[...pool.filter(l=>!R('L:'+l.c)&&!fresh.includes(l)),...fresh].slice(0,6);
+ fresh.forEach(l=>{qs.push({intro:'L',l},letterQ(l,'name',pool));shuffle(['sound','rname','rsound','form']).slice(0,fresh.length<=4?2:1).forEach(t=>later.push(letterQ(l,t,pool)))});
+ const c=cands().filter(k=>!fresh.some(l=>'L:'+l.c===k)),byB=(a,b)=>box(a)-box(b),cap={V:3,W:2,X:2,S:2,R:2};
+ const due=shuffle(c.filter(k=>R(k)&&R(k).d<=now)).sort(byB),neu=shuffle(c.filter(k=>!R(k))).filter(k=>cap[k[0]]-->0),rest=shuffle(c.filter(k=>R(k)&&R(k).d>now)).sort(byB);
+ const n=Math.max(6,15-qs.length/2-later.length),keys=[...new Set([...due.slice(0,Math.max(0,n-Math.min(neu.length,4))),...neu.slice(0,4),...due,...rest])].slice(0,n);
+ run(fresh.length?`Test · ${fresh.length} new letter${fresh.length>1?'s':''}`:'Test',[...qs,...withIntros(shuffle([...keys.map(k=>qFor(k)),...later]))],startTest,'test')}
+function startExam(){const g={};shuffle(cands()).forEach(k=>(g[k[0]]=g[k[0]]||[]).push(k));const gs=Object.values(g),c=[];if(g.L)gs.push(g.L,g.L);for(let i=0;c.length<25&&i<200;i++){const a=gs[i%gs.length];if(a.length)c.push(a.shift());else if(gs.every(x=>!x.length))break}const keys=shuffle(spread(c,25));run('Mock exam',withIntros(keys.map(k=>qFor(k))).filter(q=>!q.intro),startExam,'exam',{exam:1})}
+function startSpeed(){const pool=P.u>=8?UL():L.slice(0,8);
+ const gen=()=>letterQ(pick(pool),pick(['name','rname','sound','rsound','form']),pool);
+ runTimed('Speed round',gen,60,'speed',startSpeed)}
+function startMode(m){const pool=UL();
+ if(['kal','ken','kar','klisten','gap','kmiss'].includes(m))return kMode(m);if(m[0]==='g'&&m!=='gate')return gMode(m);if(m==='read')return startRead();if(m==='gate')return startGate();if(m==='week')return weekTest();
+ if(m==='test')return startTest();if(m==='exam')return startExam();if(m==='speed')return startSpeed();
+ if(m==='miss'){const k=missKeys().slice(0,15);if(!k.length)return toast('No mistakes on record yet. Take a test first.');return run('Mistakes',withIntros(spread(k,Math.max(k.length,8)).map(x=>qFor(x))),()=>startMode('miss'),'miss')}
+ if(m==='look'){let ls=pool.filter(l=>FAM.some(f=>f.length>1&&f.includes(l.c)));if(ls.length<6)ls=L.filter(l=>FAM.some(f=>f.length>1&&f.includes(l.c)));
+  return run('Lookalikes',shuffle(spread(weakFirst(ls),15)).map(l=>letterQ(l,pick(['name','rname','sound','rsound']),ls)),()=>startMode('look'),'look')}
+ if(m==='forms'){const ls=pool.length>=8?pool:L.slice(0,8),wl=ls.flatMap(l=>Array(HARD.includes(l.c)?4:MID.includes(l.c)?2:1).fill(l));
+  return run('Letter forms',Array.from({length:15},()=>letterQ(pick(wl),pick(['form','form','rform','rform','join']),ls)),()=>startMode('forms'),'forms')}
+ if(m==='snd'){let ls=pool.filter(l=>SND.some(s=>s.includes(l.c)&&[...s].some(c=>c!==l.c&&pool.includes(byC[c]))));if(ls.length<4)ls=L.filter(l=>SND.some(s=>s.includes(l.c)));
+  const ty=hasAudio()?['listen','listen','sound','rsound','rname']:['sound','rsound','rname'];return run('Sound-alikes',shuffle(spread(weakFirst(ls),15)).map(l=>letterQ(l,pick(ty),ls)),()=>startMode('snd'),'snd')}
+ if(m==='spot'){const ls=pool.length>=8?pool:L.slice(0,12);return run('Letters in words',shuffle(spread(weakFirst(ls),15)).map(l=>letterQ(l,'spot',ls)),()=>startMode('spot'),'spot')}
+ if(m==='bare'){const now=Date.now(),due=k=>(R(k)||{d:now-1}).d,ks=shuffle([...W.map((_,i)=>'W:'+i),...XBARE.map(i=>'X:'+i)]).sort((a,b)=>due(a)-due(b)).slice(0,12);
+  return run('Unvowelled reading',ks.map(k=>k[0]==='W'?wordQ(+k.slice(2),pick(['wread','wmean','wmean']),true):extraQ(+k.slice(2),true)),()=>startMode('bare'),'bare')}
+ if(m==='root'){const now=Date.now(),due=k=>(R(k)||{d:now-1}).d,ks=shuffle(RL.map((_,i)=>'R:'+i)).sort((a,b)=>due(a)-due(b)).slice(0,12);
+  return run('Roots and patterns',shuffle(ks).map(k=>rootQ(+k.slice(2))),()=>startMode('root'),'root')}
+ if(m==='listen'){if(!hasAudio())return toast('No Arabic voice is available on this device, so listening tests are off.');const ls=pool.length>=8?pool:L.slice(0,8);
+  return run('Listening',shuffle(spread(weakFirst(ls),15)).map(l=>letterQ(l,'listen',ls)),()=>startMode('listen'),'listen')}
+ if(m==='vow'){let ls=pool.filter(l=>l.t);if(ls.length<4)ls=L.slice(1,8);return run('Vowel marks',withIntros(Array.from({length:12},()=>sylQ(pick(ls),pick(SYL)))),()=>startMode('vow'),'vow')}
+ if(m==='words'){const now=Date.now(),idx=shuffle(W.map((_,i)=>i)).sort((a,b)=>((R('W:'+a)||{d:now-1}).d)-((R('W:'+b)||{d:now-1}).d)).slice(0,12);return run('Reading words',idx.map(i=>wordQ(i)),()=>startMode('words'),'words')}
+ if(m==='extra'){const now=Date.now(),ks=[...X.map((_,i)=>'X:'+i),...shuffle([...ORDER]).slice(0,6).map(c=>'S:'+c)],sel=shuffle(ks).sort((a,b)=>((R(a)||{d:now-1}).d)-((R(b)||{d:now-1}).d)).slice(0,15);
+  return run('Headline Arabic',withIntros(shuffle(sel).map(k=>qFor(k))),()=>startMode('extra'),'extra')}
+ if(m==='conf'){const ls=[...new Set(topConf().flatMap(([k])=>[...k]))].map(c=>byC[c]).filter(Boolean);if(ls.length<2)return;
+  return run('Your mix-ups',shuffle(spread(ls,14)).map(l=>letterQ(l,pick(['name','rname','sound','rsound','form']),ls)),()=>startMode('conf'),'conf')}}
+const topConf=()=>Object.entries(P.conf).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+/* ---------- Kalima: words ---------- */
+const kw=k=>k[0]==='C'?(P.cw[+k.slice(2)]||null):KW[+k.slice(2)];
+const KKEYS=()=>[...KW.map((_,i)=>'K:'+i),...(P.cw||[]).map((_,i)=>'C:'+i)];
+const wordsKnown=()=>KKEYS().filter(k=>box(k)>=2).length;
+const kDue=()=>KKEYS().filter(k=>R(k)&&R(k).d<=Date.now());
+const kNew=()=>KKEYS().filter(k=>!R(k));
+const kMiss=()=>KKEYS().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
+function kOthers(k,n=3){const w=kw(k),pool=KKEYS().filter(x=>x!==k&&kw(x)&&kw(x)[2]!==w[2]&&kw(x)[0]!==w[0]),same=pool.filter(x=>kw(x)[3]===w[3]);
+ return [...new Set([...shuffle(same).slice(0,2),...shuffle(pool)])].slice(0,n).map(kw)}
+function kq(k,type){const w=kw(k);if(!w)return null;type=type||pickType(k,ttsOk()?['ken','ken','kar','klisten']:['ken','kar']);
+ const o=shuffle([w,...kOthers(k)]),gn=w[4]?` (${w[4]==='f'?'feminine':'masculine'})`:'';
+ const b={k,type,re:()=>kq(k,type),sayx:w[0],ans:o.indexOf(w),after:`<span class="ar">${w[0]}</span> ${w[1]}, “${w[2]}”${gn}${rootLine(w[0])}`};
+ if(type==='kar')return{...b,p:`Which word means <b>${w[2]}</b>?`,ar:1,opts:o.map(x=>x[0])};
+ if(type==='klisten')return{...b,p:'Tap the word you hear',audio:w[0],ar:1,opts:o.map(x=>x[0])};
+ return{...b,p:'What does this word mean?',word:w[0],opts:o.map(x=>x[2])}}
+function gapQ(i){const[s,a,wr,en]=GAP[i],o=shuffle([a,...wr]),full=s.replace('___',a);
+ return{k:'F:'+i,type:'gap',re:()=>gapQ(i),p:'Fill the gap',word:s.replace('___','<span class="gap">____</span>'),wordSm:1,ar:1,opts:o,ans:o.indexOf(a),sayx:full,after:`<span class="ar">${full}</span> ${en}`}}
+function kIntro(k){return{intro:'K',k}}
+function wordSession(){const due=shuffle(kDue()).sort((a,b)=>box(a)-box(b)),fresh=kNew().slice(0,due.length>=12?2:5),qs=[];
+ fresh.forEach(k=>{qs.push(kIntro(k),kq(k,'ken'))});
+ const rest=shuffle(KKEYS().filter(k=>R(k)&&!due.includes(k))).sort((a,b)=>R(a).d-R(b).d);
+ const keys=[...due,...rest].slice(0,Math.max(6,15-fresh.length*2));
+ const later=fresh.map(k=>kq(k,'kar'));
+ run(fresh.length?`Word review · ${fresh.length} new`:'Word review',[...qs,...shuffle([...keys.map(k=>kq(k)),...later])],wordSession,'kal')}
+function kMode(m){const now=Date.now(),seen=KKEYS().filter(k=>R(k)),pool=seen.length>=8?seen:KKEYS().slice(0,Math.max(12,seen.length+8)),byDue=a=>shuffle(a).sort((x,y)=>((R(x)||{d:now-1}).d)-((R(y)||{d:now-1}).d));
+ if(m==='kal')return wordSession();
+ if(m==='ken')return run('Meaning: Arabic to English',byDue(pool).slice(0,15).map(k=>kq(k,'ken')),()=>kMode('ken'),'ken');
+ if(m==='kar')return run('Recall: English to Arabic',byDue(pool).slice(0,15).map(k=>kq(k,'kar')),()=>kMode('kar'),'kar');
+ if(m==='klisten'){if(!ttsOk())return toast('Listening needs a voice. It is not available on this device right now.');return run('Word listening',byDue(pool).slice(0,12).map(k=>kq(k,'klisten')),()=>kMode('klisten'),'klisten')}
+ if(m==='gap'){const ks=byDue(GAP.map((_,i)=>'F:'+i)).slice(0,10);return run('Gap-fill sentences',ks.map(k=>gapQ(+k.slice(2))),()=>kMode('gap'),'gap')}
+ if(m==='kmiss'){const ks=kMiss().slice(0,15);if(!ks.length)return toast('No word mistakes on record yet.');return run('Word mistakes',spread(ks,Math.max(ks.length,8)).map(k=>kq(k)),()=>kMode('kmiss'),'kmiss')}}
+
+/* ---------- speed reading ---------- */
+function def(w){const ch=[...w],c=ch[0];if(!byC[c]||c==='ا')return null;let i=1;while(i<ch.length&&/[ً-ْ]/.test(ch[i]))i++;const rest=ch.slice(1).join('');
+ return SUN.includes(c)?'ال'+c+'ّ'+rest:'الْ'+w}
+const defTr=(w,tr,sun)=>sun?'a'+byC[[...w][0]].t+'-'+tr:'al-'+tr;
+const RWORDS=()=>KW.map((w,i)=>i).filter(i=>KW[i][1]&&!/[\s]/.test(KW[i][0])&&[...KW[i][0]].length>=3);
+function readQ(){const ix=RWORDS(),i=pick(ix),w=KW[i],c=[...w[0]][0],d=Math.random()<.3&&w[3]==='n'?def(w[0]):null;
+ if(d){const sun=SUN.includes(c),right=defTr(w[0],w[1],sun),wrong=defTr(w[0],w[1],!sun),others=shuffle(ix.filter(j=>j!==i&&KW[j][3]==='n'&&def(KW[j][0]))).slice(0,2).map(j=>defTr(KW[j][0],KW[j][1],SUN.includes([...KW[j][0]][0])));
+  const o=shuffle([right,wrong,...others]);return{k:'S:'+c,type:'read',cat:'Speed reading',re:()=>readQ(),p:'Read it',word:d,opts:o,ans:o.indexOf(right),sayx:d,after:`${right}: ${sun?'sun':'moon'} letter`}}
+ const o=shuffle([w,...shuffle(ix.filter(j=>j!==i&&KW[j][1]!==w[1])).slice(0,3).map(j=>KW[j])]);
+ return{k:'K:'+i,type:'read',cat:'Speed reading',noGrade:1,re:()=>readQ(),p:'Read it',word:w[0],opts:o.map(x=>x[1]),ans:o.indexOf(w),sayx:w[0],after:`${w[1]}, “${w[2]}”`}}
+function runTimed(title,gen,secs,mode,again,extra={}){run(title,[gen()],again,mode,{end:Date.now()+secs*1000,gen,timed:1,secs,...extra});
+ tick=setInterval(()=>{const left=Math.max(0,Math.ceil((S.end-Date.now())/1000)),e=$('#clock');if(e)e.textContent=left+'s';if(left<=0&&view==='quiz'){clearInterval(tick);summary()}},250)}
+const startRead=(gate)=>runTimed(gate?'Stage 1 gate · Part A: speed reading':'Speed reading',readQ,90,'read',()=>startRead(gate),gate?{gate:'A'}:{});
+
+/* ---------- Qawa'id: grammar ---------- */
+const GCAT={g:'Gender',d:'This and that',p:'Pronouns',s:'Sentences',a:'Agreement',q:'Questions'};
+const GTYPES=Object.keys(GCAT);
+function gKeys(t){if(t==='g')return GNOUN.map(i=>'G:g:'+i);if(t==='d')return DNOUN.map(i=>'G:d:'+i);if(t==='p')return PRON.flatMap((_,a)=>PRED.map((_,b)=>'G:p:'+a+':'+b));
+ if(t==='s'||t==='a')return SN.flatMap(n=>SA.map(a=>`G:${t}:${n}:${a}`));return QG.map((_,i)=>'G:q:'+i)}
+const agr=(adj,f)=>f?fem(adj):adj;
+const en1=w=>w[2].split(',')[0].replace(/ \(.*\)/,'');
+const trF=(tr,f)=>f?tr+'a':tr;
+function gq(k){const[,t,x,y]=k.split(':'),b={k,type:'g'+t,cat:GCAT[t],re:()=>gq(k)};
+ if(t==='g'){const w=KW[+x],f=w[4]==='f',o=['Masculine','Feminine'],ends=w[0].endsWith('ة');
+  return{...b,p:'Masculine or feminine?',word:w[0],opts:o,ans:f?1:0,sayx:w[0],after:`<span class="ar">${w[0]}</span> ${w[1]}, “${w[2]}”, is ${f?'feminine':'masculine'}.`,
+   why:f&&!ends?'This one is feminine without ة. Learn it as an exception.':ends?'It ends in ة, so it is feminine.':'No ة, so masculine. That is the default.'}}
+ if(t==='d'){const w=KW[+x],f=w[4]==='f',near=Math.random()<.6,dem=near?(f?'هٰذِهِ':'هٰذَا'):(f?'تِلْكَ':'ذٰلِكَ'),o=shuffle(['هٰذَا','هٰذِهِ','ذٰلِكَ','تِلْكَ']),art=/^[aeiou]/i.test(w[2])?'an':'a';
+  return{...b,arSm:1,p:`How do you say <b>“${near?'This':'That'} is ${art} ${en1(w)}”</b>?`,ar:1,opts:o.map(d=>d+' '+w[0]),ans:o.indexOf(dem),sayx:dem+' '+w[0],
+   after:`<span class="ar">${dem} ${w[0]}</span>. ${w[0]} is ${f?'feminine':'masculine'}, so ${near?'this':'that'} is <bdi class="ar">${dem}</bdi>.`,why:GRULE.d[1]}}
+ if(t==='p'){const p=PRON[+x],pr=PRED[+y],f=p[2]==='f',right=p[0]+' '+agr(pr[0],f),wrongG=p[0]+' '+agr(pr[0],!f),others=shuffle([...new Set(PRON.map(q=>q[0]))].filter(q=>q!==p[0])).slice(0,2).map(q=>q+' '+agr(pr[0],f));
+  const o=shuffle([...new Set([right,wrongG,...others])]);
+  return{...b,p:`How do you say <b>“${p[3]} ${pr[1]}”</b>?${+x<4?` <small>${p[1].replace(/^\w+ /,'')}</small>`:''}`,ar:1,arSm:1,opts:o,ans:o.indexOf(right),sayx:right,
+   after:`<span class="ar">${right}</span>. No word for “is”${pr[1].startsWith('a ')?' or “a”':''}, and ${f?'it takes ة because it describes a woman':'no ة because it describes a man'}.`,why:GRULE.p[1]}}
+ if(t==='s'){const n=KW[+x],a=KW[+y],f=n[4]==='f',A=agr(a[0],f),dn=def(n[0]),da=def(A),N=en1(n),Ad=en1(a),art=/^[aeiou]/i.test(Ad)?'an':'a';
+  const forms=[[`${dn} ${A}`,`The ${N} is ${Ad}.`],[`${dn} ${da}`,`the ${Ad} ${N}`],[`${n[0]} ${A}`,`${art} ${Ad} ${N}`],[`هَلِ ${dn} ${A}؟`,`Is the ${N} ${Ad}?`]],r=Math.random()*4|0,o=shuffle(forms);
+  if(Math.random()<.5)return{...b,p:'What does this mean?',word:forms[r][0],wordSm:1,opts:o.map(z=>z[1]),ans:o.indexOf(forms[r]),sayx:forms[r][0],after:`<span class="ar">${forms[r][0]}</span> = ${forms[r][1]}`,why:GRULE.s[1]};
+  return{...b,p:`How do you say <b>“${forms[r][1].replace(/\.$/,'')}”</b>?`,ar:1,arSm:1,opts:o.map(z=>z[0]),ans:o.indexOf(forms[r]),sayx:forms[r][0],after:`<span class="ar">${forms[r][0]}</span> = ${forms[r][1]}`,why:GRULE.s[1]}}
+ if(t==='a'){const n=KW[+x],a=KW[+y],f=n[4]==='f',the=Math.random()<.5,N=en1(n),Ad=en1(a),art=/^[aeiou]/i.test(Ad)?'an':'a';
+  const nn=the?def(n[0]):n[0],ok=nn+' '+(the?def(agr(a[0],f)):agr(a[0],f)),wrongs=[nn+' '+(the?def(agr(a[0],!f)):agr(a[0],!f)),nn+' '+(the?agr(a[0],f):def(agr(a[0],f))),(the?agr(a[0],f):def(agr(a[0],f)))+' '+nn];
+  const o=shuffle([ok,...wrongs]);return{...b,arSm:1,p:`How do you say <b>“${the?'the':art} ${Ad} ${N}”</b>?`,ar:1,opts:o,ans:o.indexOf(ok),sayx:ok,
+   after:`<span class="ar">${ok}</span>. ${n[0]} is ${f?'feminine, so the adjective takes ة':'masculine, so no ة'}${the?', and both words take al-':', and neither takes al-'}.`,why:GRULE.a[1]}}
+ const[s,a,en]=QG[+x],o=shuffle([a,...shuffle(QW.filter(w=>w!==a)).slice(0,3)]),full=s.replace('___',a==='هَلْ'&&/___ ال/.test(s)?'هَلِ':a);
+ return{...b,p:`Fill the gap: <b>“${en}”</b>`,word:s.replace('___','<span class="gap">____</span>'),wordSm:1,ar:1,opts:o,ans:o.indexOf(a),sayx:full,after:`<span class="ar">${full}</span> ${en}${full.startsWith('هَلِ')?' (هَلْ becomes هَلِ before al-.)':''}`}}
+function withGIntros(qs){const out=[],done=new Set();for(const q of qs){const t=q.type&&q.type[0]==='g'?q.type.slice(1):null;if(t&&GRULE[t]&&!P.seen['G'+t]&&!done.has(t)){done.add(t);out.push({intro:'G',t})}out.push(q)}return out}
+function gMode(m){const now=Date.now(),byDue=a=>shuffle(a).sort((x,y)=>((R(x)||{d:now-1}).d)-((R(y)||{d:now-1}).d));
+ if(m==='gmix'){const due=GTYPES.flatMap(t=>gKeys(t)).filter(k=>R(k)&&R(k).d<=now),ks=[...shuffle(due).slice(0,8),...GTYPES.flatMap(t=>byDue(gKeys(t)).slice(0,2))].slice(0,15);
+  return run('Grammar test',withGIntros(shuffle(ks).map(gq)),()=>gMode('gmix'),'gmix')}
+ if(m==='gmiss'){const ks=GTYPES.flatMap(t=>gKeys(t)).filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)).slice(0,15);if(!ks.length)return toast('No grammar mistakes on record yet.');return run('Grammar mistakes',spread(ks,Math.max(8,ks.length)).map(gq),()=>gMode('gmiss'),'gmiss')}
+ const t=m.slice(1);return run(GCAT[t],withGIntros(byDue(gKeys(t)).slice(0,12).map(gq)),()=>gMode(m),m)}
+
+/* ---------- checkpoint tests ---------- */
+const weekKey=(d=new Date())=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return day(x)};
+const paused=()=>!!(P.pause||{})[weekKey()];
+function weekTest(){const now=Date.now(),wk=7*864e5,all=[...cands(),...KKEYS(),...GTYPES.flatMap(gKeys)].filter(k=>R(k)),recent=all.filter(k=>now-R(k).t<wk),old=all.filter(k=>now-R(k).t>=wk);
+ let ks=[...shuffle(recent).slice(0,18),...shuffle(old)].slice(0,25);if(ks.length<10)ks=[...ks,...shuffle(KKEYS().filter(k=>!R(k))).slice(0,25-ks.length)];
+ run('Weekly mini-test',shuffle(ks).map(anyQ).filter(Boolean),weekTest,'week',{exam:1})}
+function anyQ(k){if(k[0]==='K'||k[0]==='C')return kq(k,pick(['ken','kar']));if(k[0]==='G')return gq(k);if(k[0]==='F')return gapQ(+k.slice(2));return qFor(k)}
+function gateB(a){const seen=KKEYS().filter(k=>R(k)),base=KW.slice(0,150).map((_,i)=>'K:'+i),pool=seen.length>=40?seen:[...seen,...shuffle(base.filter(k=>!seen.includes(k)))];
+ run('Stage 1 gate · Part B: word recall',shuffle(pool).slice(0,40).map(k=>kq(k,pick(['ken','kar']))),startGate,'gateB',{exam:1,gate:'B',gA:a})}
+const startGate=()=>startRead(true);
+
+/* ---------- views ---------- */
+const app=$('#app');
+const MODES=[
+ ['Challenge','exam','Mock exam','25 questions on everything unlocked. No feedback until the end, then a mark and a full review.','اِمْتِحَان'],
+ ['Challenge','speed','Speed round','60 seconds of letter questions. Beat your best.','سُرْعَة'],
+ ['Challenge','miss','Mistakes','Only what you have got wrong, weakest first, until it sticks.','أَخْطَاء'],
+ ['Letters','look','Lookalikes','Letters that differ only by dots, like <bdi class="ar">ب ت ث ن ي</bdi> and <bdi class="ar">ج ح خ</bdi>.','ب ت ث'],
+ ['Letters','snd','Sound-alikes','Heavy and light pairs English ears merge: <bdi class="ar">س ص</bdi>, <bdi class="ar">ت ط</bdi>, <bdi class="ar">د ض</bdi>, <bdi class="ar">ذ ظ</bdi>, plus <bdi class="ar">ه ح</bdi> and <bdi class="ar">ك ق</bdi>.','س ص'],
+ ['Letters','forms','Letter forms','Start, middle and end shapes, with extra practice on the shape-shifters <bdi class="ar">ع غ ه ك</bdi>.','عـ ـعـ ـع'],
+ ['Letters','spot','Letters in words','Find letters inside joined, unvowelled words, so your eye learns to split connected script.','بيت'],
+ ['Letters','listen','Listening','Hear a letter, pick it.','اِسْمَعْ'],
+ ['Reading','vow','Vowel marks','Read syllables with fatha, kasra, damma and long vowels.','بَ بِ بُ'],
+ ['Reading','words','Reading words','40 vowelled words: read them, translate them, find them.','كَلِمَات'],
+ ['Reading','bare','Unvowelled reading','Words with the vowel marks stripped, the way news is printed. Words you know well switch to this automatically.','كتاب'],
+ ['Reading','extra','Headline Arabic','<bdi class="ar">ة</bdi> and <bdi class="ar">ى</bdi>, hamza, al- with sun and moon letters, tanween, and news terms like the UN and elections.','أَخْبَار'],
+ ['Reading','root','Roots and patterns','Find the three-letter root behind news words, and the patterns built on it.','ج-م-ع']];
+function modeExtra(id){if(id==='speed')return P.best.speed?`Best: ${P.best.speed} correct`:'';if(id==='exam')return P.best.exam?`Best mark: ${P.best.exam}%`:'';
+ if(id==='miss'){const n=missKeys().length;return n?`${n} item${n>1?'s':''} to fix`:'Nothing yet'}if(id==='listen'&&!hasAudio())return'Needs an Arabic voice';return''}
+const LABEL={test:'Test',exam:'Mock exam',speed:'Speed',miss:'Mistakes',look:'Lookalikes',forms:'Forms',listen:'Listening',vow:'Vowels',words:'Words',extra:'Headline',conf:'Mix-ups',snd:'Sound-alikes',spot:'In words',bare:'Unvowelled',root:'Roots',kal:'Words',ken:'Meaning',kar:'Recall',klisten:'Word listening',gap:'Gap-fill',kmiss:'Word fixes',read:'Speed read',gmix:'Grammar',gg:'Gender',gd:'This/that',gp:'Pronouns',gs:'Sentences',ga:'Agreement',gq:'Questions',gmiss:'Grammar fixes',week:'Weekly test',gateB:'Gate test'};
+const LETM={test:1,exam:1,speed:1,miss:1,look:1,forms:1,listen:1,vow:1,words:1,extra:1,conf:1,snd:1,spot:1,bare:1,root:1};
+const rowBar=(label,pct,val)=>`<div class="r"><span>${label}</span><div class="bar"><i class="${pct<50?'lo':pct<75?'mid':''}" style="width:${Math.max(2,pct)}%"></i></div><b>${val}</b></div>`;
+function letters(){view='home';clearInterval(tick);const due=dueKeys().length,st=streak(),any=Object.keys(P.items).length,rd=ready();
+ const sub=!any?'Your first test introduces four letters one at a time, then tests you on them until they stick.':rd?`Next test unlocks 4 new letters: <bdi class="ar">${L.slice(P.u,P.u+4).map(l=>l.c).join(' ')}</bdi>`:due?`${due} item${due>1?'s':''} due for review, weakest first.`:'Nothing due right now. A test keeps your weakest items sharp.';
+ const hist=P.hist.filter(h=>h.m in LETM).slice(-8).reverse(),cats=Object.entries(P.ty).filter(([c])=>LETCATS.includes(c)),tc=topConf();
+ app.innerHTML=`<header class="band"><div class="wrap">${navHTML()}<div class="hero">
+ <div class="h-text"><h1>Letters <span class="ar">حُرُوف</span></h1><p class="sub">Learn the Arabic alphabet by being tested on it. Anything you miss comes back until you get it right.</p></div>
+ <div class="h-wall"><div class="wall">${[...ORDER].map(c=>{const b=box('L:'+c),lk=L.indexOf(byC[c])>=P.u;return`<button class="tile ar${b>=3?' hi':''}${lk?' lock':''}" style="--p:${[0,18,38,58,80,100][b]}%" data-a="letter" data-c="${c}" aria-label="${byC[c].n}${lk?', locked':''}">${c}</button>`}).join('')}</div>
+ <p class="legend">Read right to left. Tiles fill with saffron as letters become solid; faded tiles are still locked. Tap one for its forms and sound.</p></div>
+ <div class="h-act"><div class="stats"><div><b>${P.u}/28</b><span>unlocked</span></div><div><b>${known()}</b><span>solid</span></div><div><b>${due}</b><span>due</span></div><div><b>${st}</b><span>day streak</span></div></div>
+ <div class="cta"><button class="btn sun big" data-a="mode" data-m="test">${any?'Start test':'Start your first test'}</button><span class="next">${sub}</span></div><p class="sync" id="sync">${syncMsg}</p></div>
+ </div></div></header>
+ <main><div class="wrap"><section><h2>Test modes</h2><p class="lead">Start test mixes everything for you. Use these when you want a particular focus.</p>
+ ${['Challenge','Letters','Reading'].map(g=>`<h3 class="mgroup">${g}</h3><div class="modes">${MODES.filter(m=>m[0]===g).map(([,id,t,d,ar])=>{const e=modeExtra(id);return`<button class="mode" data-a="mode" data-m="${id}"><b>${t}</b><span class="ar" aria-hidden="true">${ar}</span><small>${d}</small>${e?`<em>${e}</em>`:''}</button>`}).join('')}</div>`).join('')}</section>
+ <section class="two"><div><h2>Recent scores</h2>${hist.length?`<div class="rows">${hist.map(h=>h.m==='speed'?rowBar('Speed',Math.min(100,Math.round((h.r||0)/Math.max(1,P.best.speed||1)*100)),`${h.r||0}`):rowBar(LABEL[h.m]||h.m,h.s,h.s+'%')).join('')}</div>`:'<p class="empty">Take a test and your scores show here.</p>'}</div>
+ <div><h2>Accuracy by skill</h2>${cats.length?`<div class="rows">${cats.map(([c,[r,n]])=>rowBar(c,Math.round(r/n*100),Math.round(r/n*100)+'%')).join('')}</div>`:'<p class="empty">Shows which kinds of question you get right, so you know where to focus.</p>'}</div>
+ <div><h2>Your mix-ups</h2>${tc.length?`<div class="pairs">${tc.map(([k,n])=>`<span><bdi class="ar">${[...k].join(' ')}</bdi>×${n}</span>`).join('')}</div><button class="btn" data-a="mode" data-m="conf">Drill these</button>`:'<p class="empty">Letters you confuse with each other collect here, with a drill just for them.</p>'}</div></section>
+ <div class="foot"><span>Letter recordings by Ruaa Ghareeb, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, via <a href="https://commons.wikimedia.org/wiki/Category:Arabic_pronunciation">Wikimedia Commons</a>; trimmed and re-encoded. Other audio uses your device’s text-to-speech voice.</span><span>New letters unlock when every unlocked letter is solid: right on two reviews at least 10 minutes apart.</span>${P.u<28?'<button class="btn ghost" data-a="unlock">Unlock 4 more now</button>':''}<button class="btn ghost" data-a="reset">Reset progress</button></div></div></main>`}
+/* ---------- app sections ---------- */
+const SECS=[['today','Today'],['letters','Letters'],['words','Words'],['grammar','Grammar'],['tests','Tests'],['sync','Sync']];
+let sec=(location.hash||'').slice(1);if(!SECS.some(s=>s[0]===sec))sec='today';
+const STAGES=[['Reading fluency and first words',150,'Read vowelled words fast, sun and moon letters, gender with <bdi class="ar">ة</bdi>, pronouns, this/that, sentences with no “is”, questions with <bdi class="ar">هَلْ</bdi> and <bdi class="ar">مَا</bdi>.'],['Core grammar',450,'Possessives, plurals, the iḍāfa construction, present-tense verbs.'],['Verbs, roots and news',750,'Past tense, root patterns, numbers, news vocabulary.'],['Reading headlines',800,'Real headlines, unvowelled text, gist of short news items.']];
+const GATE1='Read 20 vowelled words in 90 seconds at 90% or better, then recall words at 85% or better.';
+function navHTML(){return`<nav class="tabs" aria-label="Sections"><span class="brand">Harf <span class="ar">حرف</span></span>${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}</button>`).join('')}</nav>`}
+function go(s){sec=s;try{history.replaceState(null,'','#'+s)}catch(e){}home();window.scrollTo(0,0)}
+const TOKEN_URL='https://github.com/settings/personal-access-tokens/new?name=Harf+sync&description=Lets+the+Harf+Arabic+app+save+your+progress+to+a+secret+gist.&expires_in=none&gists=write';
+function syncPage(){view='home';const on=!!gTok;
+ app.innerHTML=band('Sync and backup','حفظ',on?'Sync is on for this device.':'Your progress is saved on this device. Turn on sync to use the same progress on phone and laptop.',[[on?'On':'Off','Sync'],[Object.keys(P.items).length,'Items tracked'],[navigator.onLine?'Online':'Offline','Network']],'')+
+ `<main><div class="wrap"><section class="two"><div><h2>Sync between devices</h2>
+ <p class="lead">Progress is stored in a private (secret) gist on your GitHub account, not on Claude. Each device needs a GitHub token that can only read and write gists. The token stays on the device.</p>
+ ${on?`<p class="empty sync-msg">${syncMsg}</p><div class="row"><button class="btn" data-a="syncnow">Sync now</button><button class="btn ghost" data-a="syncoff">Turn off on this device</button></div>${gId?`<p class="empty">Gist: <a href="https://gist.github.com/${gId}" target="_blank" rel="noopener">${gId.slice(0,8)}…</a></p>`:''}`:
+ `<ol class="lead" style="padding-inline-start:20px"><li><a href="${TOKEN_URL}" target="_blank" rel="noopener">Create a token on GitHub</a>. The form opens filled in (name “Harf sync”, Gists: read and write, no expiry). Scroll down and press <b>Generate token</b>.</li><li>Copy the token (it starts with <code>github_pat_</code>) and paste it here.</li><li>Do the same on your other device, pasting the same token or a new one.</li></ol>
+ <input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" style="width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line,#ccd);background:var(--card);color:var(--ink)"><div class="row" style="margin-top:10px"><button class="btn sun" data-a="syncon">Turn on sync</button></div><p class="empty sync-msg">${syncMsg}</p>`}
+ </div><div><h2>Backup file</h2><p class="lead">Download your progress as a file, or load one. Loading merges it with what is here, so nothing is lost.</p>
+ <div class="row"><button class="btn" data-a="export">Download progress</button><button class="btn ghost" data-a="importfile">Load a progress file</button></div><input id="impf" type="file" accept=".json,application/json" hidden>
+ <h2 style="margin-top:28px">Install as an app</h2><p class="lead"><b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>.<br><b>Android:</b> in Chrome, tap ⋮ then <b>Install app</b>.<br><b>Laptop:</b> in Chrome or Edge, click the install icon at the right of the address bar.<br>It then works offline.</p>
+ <h2 style="margin-top:28px">Voice</h2><p class="lead">Letters and 31 words use native recordings. Everything else uses your device’s Arabic voice: ${voice()?`<b>${voice().name}</b>.`:'<b>none found</b>. On iPhone add one in Settings, Accessibility, Spoken Content, Voices, Arabic. On Windows add Arabic speech in Settings, Time and language, Speech.'}</p></div></section>${footHTML()}</div></main>`;
+ const f=$('#impf');if(f)f.onchange=()=>{const file=f.files[0];if(file)file.text().then(importProgress)}}
+function home(){clearTimeout(timerQ);clearInterval(tick);({today,letters,words,grammar,tests,sync:syncPage}[sec]||today)()}
+function band(title,ar,sub,statsArr,cta){return`<header class="band"><div class="wrap">${navHTML()}<div class="hero2"><div><h1>${title} <span class="ar">${ar}</span></h1><p class="sub">${sub}</p></div>
+ <div><div class="stats">${statsArr.map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>${cta||''}<p class="sync" id="sync">${syncMsg}</p></div></div></div></header>`}
+const modeCards=list=>`<div class="modes">${list.map(([id,t,d,ar,e])=>`<button class="mode" data-a="mode" data-m="${id}"><b>${t}</b><span class="ar" aria-hidden="true">${ar}</span><small>${d}</small>${e?`<em>${e}</em>`:''}</button>`).join('')}</div>`;
+const stage=()=>P.stage||1;
+function markDone(m){const d=day();P.done=P.done||{};const f=P.done[d]=P.done[d]||{};
+ if(['kal','ken','kar','klisten','gap','kmiss'].includes(m))f.k=1;
+ if(['test','gmix','gg','gd','gp','gs','ga','gq','gmiss','look','snd','forms','spot','vow','words','bare','extra','root','listen','miss','conf','exam'].includes(m))f.n=1;
+ if(['read','speed'].includes(m))f.s=1;if(['week','gateB'].includes(m))f.w=1;
+ for(const k of Object.keys(P.done))if(k<day(new Date(Date.now()-40*864e5)))delete P.done[k]}
+
+function today(){view='home';const d=(P.done||{})[day()]||{},wk=new Date().getDay(),weekend=wk===0||wk===6,kn=wordsKnown(),kd=kDue().length,gd=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).d<=Date.now()).length,st=stage();
+ const steps=[['k','Word reviews','10 min','Kalima reviews first, while you are fresh. Due words, then up to 5 new.','kal'],['n','New material','15 min',ready()||dueKeys().length>3?'A letters test: '+(ready()?'4 new letters are ready.':dueKeys().length+' letter items due.'):'A grammar drill, mixed across this stage’s rules.',ready()||dueKeys().length>3?'test':'gmix'],['s','Speed reading','5 min','90 seconds of vowelled words. Gate target: 20 at 90%.','read']];
+ if(weekend)steps.push(['w','Weekly mini-test','15 min','25 questions from the past week, no feedback until the end.','week']);
+ const nxt=steps.find(s=>!d[s[0]]),allDone=!nxt;
+ const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="${allDone?'kal':nxt[4]}">${allDone?'Extra word review':'Start: '+nxt[1].toLowerCase()}</button><span class="next">${allDone?'Today’s routine is done. Anything more is a bonus.':paused()?'Pause week: just keep the word reviews ticking over.':nxt[3]}</span></div>`;
+ const last=(P.gates||[]).slice(-1)[0];
+ app.innerHTML=band(`Stage ${st} <small class="of">of 4</small>`,'اليَوْم',`${STAGES[st-1][0]}. Pass the gate test to open Stage ${Math.min(4,st+1)}.`,[[`${kn}/${STAGES[st-1][1]}`,'words known'],[`${known()}/28`,'letters solid'],[kd+dueKeys().length+gd,'due today'],[streak(),'day streak'+(paused()?' (paused)':'')]],cta)+
+ `<main><div class="wrap"><section class="two"><div><h2>Today’s routine</h2><p class="lead">${weekend?'Weekend: the usual three, plus the weekly mini-test.':'About 30 minutes. Ticks fill in as you finish each part.'}</p><div class="steps">${steps.map(([f,t,min,desc,m])=>`<button class="step${d[f]?' done':''}" data-a="mode" data-m="${m}"><i aria-hidden="true">${d[f]?'✓':''}</i><span><b>${t}</b> <small>${min}</small><br><small>${desc}</small></span></button>`).join('')}</div></div>
+ <div><h2>Words known</h2><p class="lead">Words right on at least two spaced reviews, against this stage’s target.</p>${wordChart(STAGES[st-1][1])}</div></section>
+ <section><h2>The four stages</h2><p class="lead">Each stage ends in a gate test. Pass it and the next stage opens. No fixed dates.</p><ol class="path">${STAGES.map(([t,n,dsc],i)=>`<li class="${i+1<st?'past':i+1===st?'now':''}"><span class="num">${i+1}</span><div><b>${t}</b><small>${n} words · ${dsc}</small>${i+1===st?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,kn/n*100)}%"></i></div>`:''}</div></li>`).join('')}</ol></section>
+ <section class="two"><div><h2>Stage ${st} gate</h2><p class="lead">${GATE1}</p><div class="rows">${rowBar('Speed best',Math.min(100,(P.best.read||0)/20*100),(P.best.read||0)+'/20')}${rowBar('Words known',Math.min(100,kn/150*100),kn+'/150')}</div>${last?`<p class="empty">Last attempt ${fmtDate(last.t)}: ${last.pass?'passed':'not yet'} (reading ${last.a[0]} at ${last.a[1]}%, recall ${last.b}%).</p>`:''}<div class="row" style="margin-top:14px"><button class="btn" data-a="mode" data-m="gate">Take the gate test</button><button class="btn ghost" data-a="sec" data-s="tests">All tests</button></div></div>
+ <div><h2>Where to focus</h2>${focusList()}</div></section></div></main>`}
+const fmtDate=t=>new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+function focusList(){const rows=Object.entries(P.ty).filter(([,[r,n]])=>n>=5).map(([c,[r,n]])=>[c,Math.round(r/n*100)]).sort((a,b)=>a[1]-b[1]).slice(0,5);
+ return rows.length?`<p class="lead">Your weakest skills by accuracy, across every section.</p><div class="rows">${rows.map(([c,p])=>rowBar(c,p,p+'%')).join('')}</div>`:'<p class="empty">After a few tests, your weakest skills show here.</p>'}
+function wordChart(target){const days=Object.keys(P.wlog||{}).sort().slice(-60);if(days.length<2)return'<p class="empty">The chart starts once you have two days of word reviews logged.</p>';
+ const W0=560,H=200,pl=34,pr=12,pt=12,pb=26,max=Math.max(target,...days.map(d=>P.wlog[d])),x=i=>pl+i*(W0-pl-pr)/(days.length-1),y=v=>pt+(H-pt-pb)*(1-v/max);
+ const pts=days.map((d,i)=>[x(i),y(P.wlog[d])]),ticks=[0,Math.round(max/2),max];
+ return`<figure class="chart"><svg viewBox="0 0 ${W0} ${H}" role="img" aria-label="Words known per day, latest ${P.wlog[days.at(-1)]}, target ${target}">
+ ${ticks.map(t=>`<line x1="${pl}" x2="${W0-pr}" y1="${y(t)}" y2="${y(t)}" class="grid"/><text x="${pl-6}" y="${y(t)+4}" text-anchor="end">${t}</text>`).join('')}
+ <line x1="${pl}" x2="${W0-pr}" y1="${y(target)}" y2="${y(target)}" class="target"/><text x="${W0-pr}" y="${y(target)-6}" text-anchor="end" class="tl">Target ${target}</text>
+ <polyline points="${pts.map(p=>p.join(',')).join(' ')}" class="line"/>
+ <text x="${pl}" y="${H-6}">${fmtDate(days[0])}</text><text x="${W0-pr}" y="${H-6}" text-anchor="end">${fmtDate(days.at(-1))}</text>
+ ${pts.map((p,i)=>`<g class="pt"><rect x="${p[0]-(W0/days.length)/2}" y="0" width="${W0/days.length}" height="${H-pb}" fill="transparent"/><circle cx="${p[0]}" cy="${p[1]}" r="4"/><title>${fmtDate(days[i])}: ${P.wlog[days[i]]} words</title></g>`).join('')}</svg></figure>`}
+
+function words(){view='home';const kn=wordsKnown(),kd=kDue().length,nw=kNew().length,tot=KKEYS().length,km=kMiss().length;
+ const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="kal">${Object.keys(P.items).some(k=>k[0]==='K')?'Review words':'Start your first words'}</button><span class="next">${kd?`${kd} due, weakest first, then up to 5 new.`:nw?'Nothing due. Next session introduces new words.':'Every word introduced. Reviews keep them sharp.'}</span></div>`;
+ const q=(P.wq||'').toLowerCase(),g=P.wg||'',list=KKEYS().filter(k=>{const w=kw(k);return w&&(!g||(k[0]==='C'?g==='Your words':w[5]===g))&&(!q||w.join(' ').toLowerCase().includes(q))});
+ app.innerHTML=band('Words','كَلِمَات','Kalima, the Stage 1 vocabulary tester. Arabic to English, English to Arabic, listening and sentences, with spaced repetition.',[[`${kn}/150`,'known'],[kd,'due'],[`${tot-nw}/${tot}`,'introduced'],[km,'to fix']],cta)+
+ `<main><div class="wrap"><section><h2>Test modes</h2><p class="lead">Review words mixes everything. These focus on one direction or skill.</p>${modeCards([
+ ['ken','Meaning','See the Arabic, pick the English.','مَعْنَى'],['kar','Recall','See the English, pick the Arabic. Harder, and closer to real use.','تَذَكُّر'],['klisten','Listening','Hear a word, pick it.','اِسْمَعْ',ttsOk()?'':'Needs a voice'],
+ ['gap','Gap-fill sentences','Pick the word that completes a short sentence. Some test gender agreement too.','___',`${GAP.length} sentences`],['read','Speed reading','90 seconds of vowelled words, with al- on some. The Stage 1 gate needs 20 at 90%.','سُرْعَة',P.best.read?`Best: ${P.best.read}`:''],['kmiss','Word mistakes','Only words you have got wrong, weakest first.','أَخْطَاء',km?`${km} to fix`:'Nothing yet']])}</section>
+ <section><h2>Word list</h2><p class="lead">${tot} words. Bars fill as each word gets solid. Tap a word to hear it.</p>
+ <div class="filters"><input type="search" id="wq" placeholder="Search Arabic or English" value="${(P.wq||'').replace(/"/g,'&quot;')}" aria-label="Search words"><select id="wg" aria-label="Group"><option value="">All groups</option>${[...KGROUPS,...(P.cw.length?['Your words']:[])].map(x=>`<option${x===g?' selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="wlist">${list.map(k=>{const w=kw(k),b=box(k);return`<button class="wl" data-a="say" data-x="${w[0]}"><span class="ar">${w[0]}</span><span><b>${w[2]}</b><small>${w[1]}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}</small></span><i class="dots" aria-label="${b} of 5">${[1,2,3,4,5].map(n=>`<s class="${n<=b?'f':''}"></s>`).join('')}</i></button>`}).join('')||'<p class="empty">No matches.</p>'}</div></section>
+ <section><h2>Add your own words</h2><p class="lead">For later stages or words from your reading. One per line: <code>Arabic | transliteration | English</code>. They join your reviews.</p>
+ <textarea id="imp" rows="4" class="ar-in" placeholder="سِفَارَة | sifāra | embassy"></textarea><div class="row" style="margin-top:10px"><button class="btn" data-a="import">Add words</button>${P.cw.length?`<span class="empty" style="margin:0;align-self:center">${P.cw.length} of your own so far.</span>`:''}</div></section>
+ ${footHTML()}</div></main>`;
+ const s=$('#wq');s.addEventListener('input',()=>{P.wq=s.value;clearTimeout(s._t);s._t=setTimeout(()=>{const pos=s.selectionStart;words();const n=$('#wq');n.focus();n.setSelectionRange(pos,pos)},250)});
+ $('#wg').addEventListener('change',e=>{P.wg=e.target.value;words()})}
+function importWords(){const t=$('#imp').value,added=[];for(const line of t.split('\n')){const p=line.split('|').map(s=>s.trim());if(p.length>=3&&p[0]&&p[2]&&!KI[p[0]]&&!P.cw.some(w=>w[0]===p[0])){const w=[p[0],p[1],p[2],'n','', 'Your words'];P.cw.push(w);added.push(w)}}
+ save();words();toast(added.length?`Added ${added.length} word${added.length>1?'s':''}. They’ll appear in your next review.`:'Nothing added. Use: Arabic | transliteration | English')}
+
+function grammar(){view='home';const cats=GTYPES.map(t=>[t,P.ty[GCAT[t]]]),gd=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).d<=Date.now()).length,gm=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).w>0).length;
+ const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="gmix">Grammar test</button><span class="next">${gd?`${gd} grammar items due. The test puts them first, then mixes every rule.`:'A mixed test across every Stage 1 rule. A short rule card appears the first time you meet each one.'}</span></div>`;
+ app.innerHTML=band('Grammar','قَوَاعِد','Qawāʿid, the Stage 1 rules, tested. Each drill opens with a one-screen rule the first time, then it is all questions.',[[gd,'due'],[gm,'to fix'],...cats.filter(c=>c[1]).slice(0,2).map(([t,[r,n]])=>[Math.round(r/n*100)+'%',GCAT[t].toLowerCase()])],cta)+
+ `<main><div class="wrap"><section><h2>Drills</h2><p class="lead">One rule at a time. Questions come back until they stick.</p>${modeCards([
+ ['gg','Masculine or feminine','Spot gender from <bdi class="ar">ة</bdi>, and learn the exceptions.','ة','Rule 1'],['gd','This and that','<bdi class="ar">هٰذَا</bdi> or <bdi class="ar">هٰذِهِ</bdi>, <bdi class="ar">ذٰلِكَ</bdi> or <bdi class="ar">تِلْكَ</bdi>, matched to the noun.','هٰذَا','Rule 2'],['gp','Pronouns','“She is a student”: pick the pronoun and the right ending.','هِيَ','Rule 3'],
+ ['gs','Sentence or phrase','“The house is big” against “the big house” and “a big house”, plus <bdi class="ar">هَلْ</bdi> questions.','الْبَيْت كَبِير','Rule 4'],['ga','Adjective agreement','Adjectives copy the noun’s gender and al-.','جَدِيدَة','Rule 5'],['gq','Question words','Who, what, where, when, how, how many.','مَنْ؟','Rule 6'],['gmiss','Grammar mistakes','Only grammar you got wrong.','أَخْطَاء',gm?`${gm} to fix`:'Nothing yet']])}</section>
+ <section class="two"><div><h2>Accuracy by rule</h2>${cats.some(c=>c[1])?`<div class="rows">${cats.map(([t,s])=>s?rowBar(GCAT[t],Math.round(s[0]/s[1]*100),Math.round(s[0]/s[1]*100)+'%'):rowBar(GCAT[t],0,'–')).join('')}</div>`:'<p class="empty">Take a drill and your accuracy per rule shows here.</p>'}</div>
+ <div><h2>Rule cards</h2><div class="rules">${GTYPES.map(t=>`<details><summary>${GRULE[t][0]}</summary><p>${GRULE[t][1]}</p></details>`).join('')}</div></div></section>${footHTML()}</div></main>`}
+
+function tests(){view='home';const gates=P.gates||[],hist=P.hist.filter(h=>['week','gateB','exam','gmix','read'].includes(h.m)).slice(-12).reverse(),wk=weekKey(),thisWeek=P.hist.some(h=>h.m==='week'&&h.t>=new Date(wk).getTime());
+ const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="week">Weekly mini-test</button><span class="next">${thisWeek?'Done this week. Take it again any time.':'25 questions from the past week. No feedback until the end, then a mark and a review.'}</span></div>`;
+ app.innerHTML=band('Tests','اِخْتِبَار','Checkpoints. The weekly mini-test shows what is sticking; the gate test decides when you move to the next stage.',[[`Stage ${stage()}`,'current'],[gates.length,'gate attempts'],[P.best.exam?P.best.exam+'%':'–','best mock exam'],[P.best.read||0,'best speed read']],cta)+
+ `<main><div class="wrap"><section><h2>Checkpoints</h2>${modeCards([
+ ['week','Weekly mini-test','25 mixed questions: letters, words and grammar, weighted to what you met this week.','أُسْبُوع',thisWeek?'Done this week':''],
+ ['gate','Stage 1 gate test','Part A: speed reading, 20 words in 90 seconds at 90%. Part B: 40 words, Arabic to English and back, at 85%. Pass both to open Stage 2.','بَوَّابَة',gates.some(g=>g.pass)?'Passed':gates.length?'Not passed yet':''],
+ ['exam','Letters mock exam','25 questions on the alphabet, graded like a degree.','اِمْتِحَان',P.best.exam?`Best: ${P.best.exam}%`:'']])}</section>
+ <section class="two"><div><h2>Score log</h2>${hist.length?`<div class="tbl">${hist.map(h=>`<div><span>${fmtDate(h.t)}</span><span>${LABEL[h.m]||h.m}</span><b>${h.m==='read'?h.r+' read':h.s+'%'}</b></div>`).join('')}</div>`:'<p class="empty">Checkpoint scores collect here with dates.</p>'}</div>
+ <div><h2>Gate attempts</h2>${gates.length?`<div class="tbl">${gates.slice(-8).reverse().map(g=>`<div><span>${fmtDate(g.t)}</span><span>Read ${g.a[0]} at ${g.a[1]}%, recall ${g.b}%</span><b class="${g.pass?'y':'n'}">${g.pass?'Pass':'Not yet'}</b></div>`).join('')}</div>`:'<p class="empty">No attempts yet. Take it when speed reading is near 20 and you know most of the 150 words.</p>'}
+ <h2 style="margin-top:28px">Pause week</h2><p class="lead">Exams or deadlines? Pause this week: your streak holds and Today drops to word reviews only.</p><button class="btn ghost" data-a="pause">${paused()?'Unpause this week':'Pause this week'}</button></div></section>${footHTML()}</div></main>`}
+function footHTML(){return`<div class="foot"><span>Letter recordings by Ruaa Ghareeb, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, via <a href="https://commons.wikimedia.org/wiki/Category:Arabic_pronunciation">Wikimedia Commons</a>; trimmed and re-encoded.${WAUD_CREDIT} Other audio uses your device’s text-to-speech voice.</span></div>`}
+
+function letterCard(l){const f=forms(l),w=W.find(x=>x[0].includes(l.c));
+ return`<div class="meta"><p class="glyph ar">${l.c}</p><b>${l.n}</b> <span class="ar" style="font-size:26px">${l.a}</span><p>Sound: <strong>${l.s}</strong>. ${l.h}</p></div>
+ <div class="row" style="justify-content:center;margin-top:10px"><button class="say" data-a="hear" data-c="${l.c}" data-x="${l.a}">Hear the name</button><button class="say" data-a="say" data-x="${sound(l)}">Hear the sound</button></div>
+ <div class="forms">${Object.entries(f).map(([k,v])=>`<div><span class="ar">${v}</span><small>${k}</small></div>`).join('')}</div>
+ ${l.j?'':'<div class="note">This letter never joins to the letter after it, so the next letter starts fresh.</div>'}
+ ${w?`<p style="text-align:center">In a word: <span class="ar" style="font-size:32px">${w[0]}</span> ${w[1]}, “${w[2]}” <button class="say" data-a="say" data-x="${w[0]}">Hear</button></p>`:''}`}
+const INTRO_X=[['ة','tāʾ marbūṭa: word-final "a"'],['ى','alif maqṣūra: word-final "ā"'],['ء','hamza: a catch in the throat'],['أ إ','hamza on or under alif: a / i'],['ؤ ئ','hamza on wāw or yāʾ seats'],['آ','madda: ʾā'],['ال','al-, "the"'],['الشَّمْس','sun letter: ash-shams'],['ـٌ ـٍ ـً','tanween: -un, -in, -an']];
+function quiz(){view='quiz';clearTimeout(timerQ);const q=S.qs[S.i];S.done=false;
+ const prog=S.timed?`<span class="clock" id="clock">${Math.max(0,Math.ceil((S.end-Date.now())/1000))}s</span><span class="grow"></span><span>${S.right} correct</span>`:`<div class="bar"><i style="width:${S.i/S.qs.length*100}%"></i></div><span>${S.i+1}/${S.qs.length}</span>`;
+ const head=`<main><div class="top"><button class="btn ghost" data-a="home">Close</button>${prog}</div><div class="card">`;
+ if(q.intro==='K'){const w=kw(q.k);app.innerHTML=head+`<p class="prompt">New word. Take it in, then you'll be tested.</p><div class="meta"><p class="word ar">${w[0]}</p><b>${w[2]}</b><p>${w[1]}${w[4]?' · '+(w[4]==='f'?'feminine':'masculine'):''}${w[5]&&w[5]!=='Your words'?' · '+w[5]:''}</p>${rootLine(w[0])?`<p>${rootLine(w[0])}</p>`:''}<button class="say" data-a="say" data-x="${w[0]}">Hear it</button></div><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:18px">Got it, test me</button></div></main>`;say(w[0]);return}
+ if(q.intro==='G'){P.seen['G'+q.t]=1;save();app.innerHTML=head+`<p class="prompt">New rule</p><h2>${GRULE[q.t][0]}</h2><p class="rule">${GRULE[q.t][1]}</p><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:12px">Got it, test me</button></div></main>`;return}
+ if(q.intro==='L'){app.innerHTML=head+`<p class="prompt">New letter. Take it in, then you'll be tested.</p>${letterCard(q.l)}<button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:12px">Got it, test me</button></div></main>`;return}
+ if(q.intro==='V'){P.seen.vow=1;save();app.innerHTML=head+`<h2>Vowel marks</h2><p>Arabic writes short vowels as small marks above or below a letter. Beginner texts show them; news mostly leaves them out, so learn them now and you can sound out any vowelled word.</p>
+  <div class="intro-list">${VOW.map(v=>`<div><span class="ar">${v[0]}</span><b style="color:var(--ink)">${v[1]}</b> · ${v[2]}<br>${v[3]}</div>`).join('')}</div><button class="btn sun" data-a="next" id="nx" style="width:100%">Got it, test me</button></div></main>`;return}
+ if(q.intro==='X'){P.seen.x=1;save();app.innerHTML=head+`<h2>Headline Arabic</h2><p>The extra marks and letters you need to read real headlines. Each question explains itself after you answer.</p>
+  <div class="intro-list">${INTRO_X.map(v=>`<div><span class="ar">${v[0]}</span>${v[1]}</div>`).join('')}</div><button class="btn sun" data-a="next" id="nx" style="width:100%">Got it, test me</button></div></main>`;return}
+ const stage=q.audio?`<button class="btn big-say" data-a="hear" data-c="${q.audioC||''}" data-x="${q.audio}">Play again</button>`:q.word?`<p class="word ar${q.wordSm?' sm':''}">${q.word}</p>`:q.g?`<p class="glyph ar">${q.g}</p>`:'';
+ app.innerHTML=head+`<p class="prompt">${q.p}</p>${stage}<div class="opts">${q.opts.map((o,i)=>`<button class="opt${q.ar?' ar':''}${q.arSm?' sm':''}" data-a="pick" data-i="${i}"><span class="k" aria-hidden="true">${i+1}</span>${o}</button>`).join('')}</div>${S.timed?'':'<p class="aloud">Say it aloud before you tap.</p>'}<div class="fb" id="fb">${S.exam?'<span class="why">No feedback in exam mode. Your mark comes at the end.</span>':''}</div></div></main>`;
+ if(q.audio)hear(q.audioC,q.audio)}
+function answer(i){const q=S.qs[S.i];if(S.done||!q||q.intro)return;S.done=true;const ok=i===q.ans,bs=app.querySelectorAll('[data-a=pick]');
+ S.log.push({q,i,ok});if(!ok&&q.optL)confuse(q.optL[q.ans].c,q.optL[i].c);
+ if(q.noGrade){const c=q.cat;const s2=P.ty[c]||[0,0];s2[1]++;if(ok)s2[0]++;P.ty[c]=s2;save()}else grade(q.k,ok,q.type,q.cat);if(ok)S.right++;else{S.wrong++;S.miss.add(q.k)}
+ if(S.exam){bs[i].classList.add('sel');timerQ=setTimeout(nextQ,260);return}
+ bs[q.ans].classList.add('ok');if(!ok)bs[i].classList.add('bad');
+ if(S.timed){timerQ=setTimeout(nextQ,ok?300:1200);return}
+ if(!ok)S.qs.splice(Math.min(S.i+3,S.qs.length),0,q.re());
+ const pl=!ok&&q.optL&&q.optL[i]&&q.optL[i].c?q.optL[i]:null;
+ $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?'Correct':'Not quite'}</span><span>${q.after}</span>${pl?`<span class="why">You picked <span class="ar" style="font-size:22px">${pl.c}</span> ${pl.n}, sound “${pl.s}”.</span>`:''}${!ok&&q.why?`<span class="why">${q.why}</span>`:''}${!ok?'<span class="why">It will come back in a few questions.</span>':''}<button class="say" data-a="say" data-x="${q.sayx}">Hear it</button><button class="btn" data-a="next" id="nx">Next</button>`;
+ if(ok)timerQ=setTimeout(nextQ,q.word||q.type==='x'||q.type==='sun'?2200:1100)}
+function nextQ(){if(view!=='quiz')return;clearTimeout(timerQ);S.i++;
+ if(S.timed){if(Date.now()>=S.end)return summary();if(S.i>=S.qs.length)S.qs.push(S.gen());return quiz()}
+ if(S.i<S.qs.length)return quiz();summary()}
+const classOf=p=>p>=70?'First':p>=60?'2:1':p>=50?'2:2':p>=40?'Third':'Fail, resit';
+function shown(q){return q.audio?`<span class="ar">${q.opts[q.ans]}</span>`:q.word?`<span class="ar" style="font-size:24px">${q.word}</span>`:q.g?`<span class="ar">${q.g}</span>`:`<span class="ar">${q.opts[q.ans]}</span>`}
+function summary(){view='sum';clearInterval(tick);clearTimeout(timerQ);const tot=S.right+S.wrong,pct=tot?Math.round(S.right/tot*100):0;let head,extra='';
+ if(tot){P.hist.push({t:Date.now(),m:S.mode,s:pct,n:tot,r:S.right});P.hist=P.hist.slice(-40)}
+ markDone(S.mode);
+ if(S.timed){const bk=S.mode,b=P.best[bk]||0,acc=tot?Math.round(S.right/tot*100):0;if(S.right>b&&(bk!=='read'||acc>=90))P.best[bk]=S.right;
+  head=`<p class="glyph" style="font-size:72px;line-height:1.2">${S.right}</p><p>correct in ${S.secs} seconds, ${S.wrong} wrong (${acc}% accuracy).</p>`;
+  if(bk==='read'){const passA=S.right>=20&&acc>=90;head+=`<p class="grade">${passA?'Gate standard: 20+ at 90%+':`Gate standard is 20 at 90%. ${S.right<20?`${20-S.right} more needed`:'Accuracy needs to reach 90%'}.`}</p>`;
+   if(S.gate==='A'){S.gA=[S.right,acc,passA];extra='';app.innerHTML=`<main><div class="card meta"><p class="prompt">${S.title}</p>${head}<div class="note">Part B is next: 40 words, no feedback until the end. You need 85%.</div><div class="nav"><button class="btn ghost" data-a="home">Stop here</button><button class="btn sun" data-a="gateB">Start part B</button></div></div></main>`;save();return}}
+  else head+=`<p class="grade">${S.right>b?(b?`New best, up from ${b}`:'First score on the board'):`Your best is ${b}`}</p>`}
+ else{head=`<p class="glyph" style="font-size:72px;line-height:1.2">${pct}%</p>`;
+  if(S.gate==='B'){const a=S.gA||[0,0,false],pass=a[2]&&pct>=85;P.gates=P.gates||[];P.gates.push({t:Date.now(),a:[a[0],a[1]],b:pct,pass});if(pass)P.stage=Math.max(P.stage||1,2);
+   head+=`<p class="grade">${pass?'Stage 1 passed. Stage 2 is open.':'Not yet'}</p><p>Part A: ${a[0]} read at ${a[1]}% ${a[2]?'(pass)':'(needs 20 at 90%)'}. Part B: ${pct}% ${pct>=85?'(pass)':'(needs 85%)'}.</p>`}
+  if(S.exam){if(S.mode==='exam')P.best.exam=Math.max(P.best.exam||0,pct);if(!S.gate)head+=`<p class="grade">${classOf(pct)}</p><p>${S.right} of ${tot} correct.</p>`;
+   const by={};S.log.forEach(({q,ok})=>{const c=q.cat||CAT[q.type];by[c]=by[c]||[0,0];by[c][1]++;if(ok)by[c][0]++});
+   extra=`<h2 style="margin-top:20px;text-align:start">By skill</h2><div class="rows" style="text-align:start">${Object.entries(by).map(([c,[r,n]])=>rowBar(c,Math.round(r/n*100),`${r}/${n}`)).join('')}</div>`}
+  else head+=`<p>${S.right} right, ${S.wrong} wrong${S.wrong?' (re-asked questions count again)':''}.</p>`}
+ save();const wrong=S.log.filter(x=>!x.ok),seen=new Set(),rev=wrong.filter(x=>!seen.has(x.q.k+x.q.type)&&seen.add(x.q.k+x.q.type));
+ if(rev.length)extra+=`<h2 style="margin-top:20px;text-align:start">${S.exam?'Review your wrong answers':'What to watch'}</h2><div class="rev">${rev.map(({q,i})=>`<div>${shown(q)}<p>${q.p}<small><span class="n">You: ${q.ar?`<span class="ar" style="font-size:22px">${q.opts[i]}</span>`:q.opts[i]}</span> · <span class="y">Answer: ${q.ar?`<span class="ar" style="font-size:22px">${q.opts[q.ans]}</span>`:q.opts[q.ans]}</span></small><small>${q.after}</small></p></div>`).join('')}</div><div class="note" style="text-align:start">These are now first in line for review and in Mistakes mode.</div>`;
+ else if(tot)extra+='<div class="note">Clean run. These will wait longer before you see them again.</div>';
+ app.innerHTML=`<main><div class="card meta"><p class="prompt">${S.title}</p>${head}${extra}<div class="nav"><button class="btn ghost" data-a="home">Home</button>${(()=>{const fm=S.mode in LETM?(missKeys().length&&'miss'):/^k|gap|kal/.test(S.mode)?(kMiss().length&&'kmiss'):/^g[a-z]/.test(S.mode)&&S.mode!=='gateB'?(GTYPES.flatMap(gKeys).some(k=>R(k)&&R(k).w>0)&&'gmiss'):0;return fm&&fm!==S.mode?`<button class="btn ghost" data-a="mode" data-m="${fm}">Fix mistakes</button>`:''})()}<button class="btn" data-a="again">Go again</button></div></div></main>`}
+function showLetter(c){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="card">${letterCard(byC[c])}<div class="nav"><span></span><button class="btn" data-a="close">Close</button></div></div>`;
+ o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.append(o)}
+
+/* ---------- events ---------- */
+let resetArm=0;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
+ ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>answer(i),next:nextQ,again:()=>S.again(),
+  sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w])delete P.pause[w];else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
+  syncon:()=>{const t=($('#tok').value||'').trim();if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t))return toast('That does not look like a GitHub token. It should start with github_pat_.');gTok=t;lsSet(GK,t);setSync('Connecting to GitHub…');initSync().then(home)},
+  syncoff:()=>{gTok='';gId='';ref=null;lsSet(GK,'');lsSet(GI,'');setSync('Sync is off. Progress is saved on this device only.');home()},
+  syncnow:()=>{setSync('Syncing…');initSync()},export:exportProgress,importfile:()=>$('#impf').click(),
+  unlock:()=>{P.u=Math.min(28,P.u+4);save();home();toast('4 more letters unlocked. Your next test introduces them.')},
+  reset:()=>{if(Date.now()-resetArm<4000){P=blank();initU();save();if(ref)flush();home();toast('Progress reset')}else{resetArm=Date.now();b.textContent='Tap again to erase everything'}}
+ })[a]?.()});
+document.addEventListener('keydown',e=>{if(view!=='quiz'||$('.ov'))return;const q=S.qs[S.i];
+ if(q&&!q.intro&&!S.done&&e.key>='1'&&e.key<='4'&&+e.key<=q.opts.length)answer(+e.key-1);
+ else if((e.key==='Enter'||e.key===' ')&&$('#nx')){e.preventDefault();nextQ()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ref&&timer){clearTimeout(timer);flush()}}else if(gTok&&Date.now()-lastPull>60000&&!writing)initSync()});
+window.addEventListener('online',()=>{if(gTok)initSync()});
+window.addEventListener('pagehide',()=>{if(ref&&timer){clearTimeout(timer);flush()}});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SECS.some(x=>x[0]===h)&&h!==sec&&view!=='quiz'){sec=h;home()}});
+home();initSync();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
