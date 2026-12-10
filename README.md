@@ -15,4 +15,5 @@ A test-first Arabic trainer (alphabet, vowels, words, Stage 1 grammar, gate test
 ## Credits
 - Letter recordings: Ruaa Ghareeb, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), via [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Arabic_pronunciation); trimmed and re-encoded. The files in `audio/` are adaptations and remain under CC BY-SA 4.0.
 - Word recordings: Shtooka Project (Nhaily Mustapha, Zannane Mohamed; Vion Nicolas, Heulin Frédéric), [CC BY 3.0 US](https://creativecommons.org/licenses/by/3.0/us/), via Wikimedia Commons; trimmed and re-encoded (`audio-words/`).
+- Fonts: Plus Jakarta Sans and IBM Plex Sans Arabic, SIL Open Font License 1.1, self-hosted in `fonts/`.
 - Other audio uses the device's own text-to-speech voice.
