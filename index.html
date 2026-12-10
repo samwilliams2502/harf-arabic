@@ -550,14 +550,21 @@ const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
 const R=k=>P.items[k];
 const box=k=>(R(k)||{}).b||0;
 function initU(){if(P.u>=4)return;const idx=Math.max(-1,...L.map((l,i)=>R('L:'+l.c)?i:-1));P.u=Math.min(28,Math.max(4,(Math.floor(idx/4)+1)*4))}
-initU();
+initDc(P);if(P.dc&&Object.keys(P.dc).length)totals(P);initU();
 const UL=()=>L.slice(0,P.u);
 function grade(k,ok,type,cat){const now=Date.now(),r=Object.assign({b:0,d:0,n:0,w:0},R(k));
  if(ok){if(r.d<=now){r.b=Math.min(5,r.b+1);r.d=now+INT[r.b]}}else{r.w++;r.b=Math.max(0,r.b-2);r.d=now+INT[r.b];r.lt=type;r.lw=now}
  r.n++;r.t=now;P.items[k]=r;
- const c=cat||CAT[type];if(c){const s=P.ty[c]||[0,0];s[1]++;if(ok)s[0]++;P.ty[c]=s}
+ const c=cat||CAT[type];if(c)bumpTy(c,ok)
  const t=day();if(P.streak.day!==t)P.streak={day:t,n:P.streak.day===yest()||(P.pause||{})[weekKey()]&&P.streak.n?P.streak.n+1:1};save()}
-function confuse(a,b){if(!a||!b||a===b)return;const k=[a,b].sort().join('');P.conf[k]=(P.conf[k]||0)+1}
+function confuse(a,b){if(!a||!b||a===b)return;const k=[a,b].sort().join('');const d=myDc();d.conf[k]=(d.conf[k]||0)+1;P.conf[k]=(P.conf[k]||0)+1}
+/* Per-device counters (grow-only), so skill accuracy and mix-up counts from two devices add up instead of one overwriting the other.
+   P.dc = {deviceId: {conf:{pair:n}, ty:{cat:[right,total]}}}; P.conf and P.ty are the totals across devices. 'legacy' holds counts from before Dec 2026. */
+const DEV=(()=>{let d='';try{d=localStorage.getItem('harf-device')||'';if(!d){d='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);localStorage.setItem('harf-device',d)}}catch(e){d='d-anon'}return d})();
+function initDc(o){if(!o.dc){o.dc={};if(Object.keys(o.conf||{}).length||Object.keys(o.ty||{}).length)o.dc.legacy={conf:{...(o.conf||{})},ty:JSON.parse(JSON.stringify(o.ty||{}))}}return o}
+function myDc(){initDc(P);return P.dc[DEV]=P.dc[DEV]||{conf:{},ty:{}}}
+function bumpTy(c,ok){const d=myDc(),a=d.ty[c]||[0,0];a[1]++;if(ok)a[0]++;d.ty[c]=a;const s=P.ty[c]||[0,0];s[1]++;if(ok)s[0]++;P.ty[c]=s}
+function totals(o){const conf={},ty={};for(const d of Object.values(o.dc||{})){for(const[k,v]of Object.entries(d.conf||{}))conf[k]=(conf[k]||0)+v;for(const[k,[r,n]]of Object.entries(d.ty||{})){const t=ty[k]||[0,0];t[0]+=r;t[1]+=n;ty[k]=t}}o.conf=conf;o.ty=ty;return o}
 const streak=()=>[day(),yest()].includes(P.streak.day)||(P.pause||{})[weekKey()]?P.streak.n:0;
 const known=()=>L.filter(l=>box('L:'+l.c)>=2).length;
 const ready=()=>P.u<28&&UL().every(l=>box('L:'+l.c)>=2);
@@ -594,7 +601,11 @@ async function readGist(){const g=await gh('/gists/'+gId),f=g.files&&g.files[GF]
 const gistRef={set:d=>gh('/gists/'+gId,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:JSON.stringify(d)}}})})};
 function merge(a,b){const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items};for(const[k,v]of Object.entries(b.items||{}))if(!o.items[k]||(v.t||0)>(o.items[k].t||0))o.items[k]=v;
  const sa=a.streak||{},sb=b.streak||{};o.streak=(sb.day||'')>(sa.day||'')||(sb.day===sa.day&&sb.n>sa.n)?sb:sa;o.t=Math.max(a.t||0,b.t||0);
- o.u=Math.max(a.u||0,b.u||0);o.conf={...(n.conf||{})};o.ty={...(n.ty||{})};o.hist=[...(n.hist||[])];o.seen={...(a.seen||{}),...(b.seen||{})};
+ o.u=Math.max(a.u||0,b.u||0);initDc(a);initDc(b);o.dc={};for(const dv of new Set([...Object.keys(a.dc),...Object.keys(b.dc)])){const x=a.dc[dv]||{},y=b.dc[dv]||{},m={conf:{},ty:{}};
+  for(const k of new Set([...Object.keys(x.conf||{}),...Object.keys(y.conf||{})]))m.conf[k]=Math.max((x.conf||{})[k]||0,(y.conf||{})[k]||0);
+  for(const k of new Set([...Object.keys(x.ty||{}),...Object.keys(y.ty||{})])){const p=(x.ty||{})[k]||[0,0],q=(y.ty||{})[k]||[0,0];m.ty[k]=q[1]>p[1]?[...q]:[...p]}
+  o.dc[dv]=m}totals(o);
+ const hs=[...(a.hist||[]),...(b.hist||[])].sort((x,y)=>(x.t||0)-(y.t||0));o.hist=hs.filter((h,i)=>hs.findIndex(g=>g.t===h.t&&g.m===h.m)===i).slice(-120);o.seen={...(a.seen||{}),...(b.seen||{})};
  const ba=a.best||{},bb=b.best||{};for(const k of new Set([...Object.keys(ba),...Object.keys(bb)]))o.best[k]=Math.max(ba[k]||0,bb[k]||0);
  o.cw=((b.cw||[]).length>(a.cw||[]).length?b.cw:a.cw)||[];const gs=[...(a.gates||[]),...(b.gates||[])];o.gates=gs.filter((g,i)=>gs.findIndex(h=>h.t===g.t)===i).sort((x,y)=>x.t-y.t);
  o.pause={...(a.pause||{}),...(b.pause||{})};o.done={...(a.done||{})};for(const[k,v]of Object.entries(b.done||{}))o.done[k]={...(o.done[k]||{}),...v};
@@ -975,7 +986,7 @@ function quiz(){view='quiz';clearTimeout(timerQ);const q=S.qs[S.i];S.done=false;
  if(q.audio)hear(q.audioC,q.audio)}
 function answer(i){const q=S.qs[S.i];if(S.done||!q||q.intro)return;S.done=true;const ok=i===q.ans,bs=app.querySelectorAll('[data-a=pick]');
  S.log.push({q,i,ok});if(!ok&&q.optL)confuse(q.optL[q.ans].c,q.optL[i].c);
- if(q.noGrade){const c=q.cat;const s2=P.ty[c]||[0,0];s2[1]++;if(ok)s2[0]++;P.ty[c]=s2;save()}else grade(q.k,ok,q.type,q.cat);if(ok)S.right++;else{S.wrong++;S.miss.add(q.k)}
+ if(q.noGrade){bumpTy(q.cat,ok);save()}else grade(q.k,ok,q.type,q.cat);if(ok)S.right++;else{S.wrong++;S.miss.add(q.k)}
  if(S.exam){bs[i].classList.add('sel');timerQ=setTimeout(nextQ,260);return}
  bs[q.ans].classList.add('ok');if(!ok)bs[i].classList.add('bad');
  if(S.timed){timerQ=setTimeout(nextQ,ok?300:1200);return}
@@ -989,7 +1000,7 @@ function nextQ(){if(view!=='quiz')return;clearTimeout(timerQ);S.i++;
 const classOf=p=>p>=70?'First':p>=60?'2:1':p>=50?'2:2':p>=40?'Third':'Fail, resit';
 function shown(q){return q.audio?`<span class="ar">${q.opts[q.ans]}</span>`:q.word?`<span class="ar" style="font-size:24px">${q.word}</span>`:q.g?`<span class="ar">${q.g}</span>`:`<span class="ar">${q.opts[q.ans]}</span>`}
 function summary(){view='sum';clearInterval(tick);clearTimeout(timerQ);const tot=S.right+S.wrong,pct=tot?Math.round(S.right/tot*100):0;let head,extra='';
- if(tot){P.hist.push({t:Date.now(),m:S.mode,s:pct,n:tot,r:S.right});P.hist=P.hist.slice(-40)}
+ if(tot){P.hist.push({t:Date.now(),m:S.mode,s:pct,n:tot,r:S.right});P.hist=P.hist.slice(-120)}
  markDone(S.mode);
  if(S.timed){const bk=S.mode,b=P.best[bk]||0,acc=tot?Math.round(S.right/tot*100):0;if(S.right>b&&(bk!=='read'||acc>=90))P.best[bk]=S.right;
   head=`<p class="glyph" style="font-size:72px;line-height:1.2">${S.right}</p><p>correct in ${S.secs} seconds, ${S.wrong} wrong (${acc}% accuracy).</p>`;
@@ -1029,7 +1040,7 @@ window.addEventListener('online',()=>{if(gTok)initSync()});
 window.addEventListener('pagehide',()=>{if(ref&&timer){clearTimeout(timer);flush()}});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SECS.some(x=>x[0]===h)&&h!==sec&&view!=='quiz'){sec=h;home()}});
 home();initSync();
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden&&reg)reg.update().catch(()=>{})})}).catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol!=='file:'){let reloaded=false;const hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||reloaded||view==='quiz')return;reloaded=true;location.reload()})}
 }
 </script>
