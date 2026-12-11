@@ -1,5 +1,5 @@
 // Harf service worker. Bump VERSION on every deploy so phones and laptops pick up the new files.
-const VERSION='harf-v15';
+const VERSION='harf-v16';
 const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','fonts/fonts.css','fonts/IBMPlexSansArabic-400-arabic.woff2','fonts/IBMPlexSansArabic-500-arabic.woff2','fonts/IBMPlexSansArabic-600-arabic.woff2','fonts/IBMPlexSansArabic-700-arabic.woff2','fonts/PlusJakartaSans-400-700-latin.woff2','fonts/PlusJakartaSans-400-700-latin-ext.woff2',
   'audio-words/aalam.mp3',
   'audio-words/kitab.mp3',

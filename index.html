@@ -287,6 +287,8 @@ a{color:#FBBF24}
 .filters input,.filters select,textarea,#tok{background:#111726!important;border:1px solid rgba(255,255,255,.1)!important;color:var(--ink)!important}
 .gap{color:var(--sun)}
 .ov{background:rgba(5,8,15,.7);z-index:60}
+.lchip{margin-left:auto;background:rgba(255,255,255,.08);color:var(--ink);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}.lchip-slot{display:contents}
+.btn.nolisten{display:block;margin:10px auto 0;font-size:14px;padding:8px 14px}
 .toast{z-index:70}
 .meta .word,.meta .glyph,.glyph,.word{color:#F8FAFC}
 /* phone: pinned bar under the notch, single column */
@@ -1143,6 +1145,14 @@ const ttsOk=()=>!!voice();
 const WAUD={"بَاب": "bab.mp3", "بَيْت": "bayt.mp3", "قَلَم": "qalam.mp3", "شَمْس": "shams.mp3", "قَمَر": "qamar.mp3", "بَحْر": "bahr.mp3", "لَيْل": "layl.mp3", "مِلْح": "milh.mp3", "سُوق": "suq.mp3", "طَبِيب": "tabib.mp3", "جَمِيل": "jamil.mp3", "صَغِير": "saghir.mp3", "ذَهَب": "dhahab.mp3", "زَيْت": "zayt.mp3", "عَالَم": "aalam.mp3", "شَعْب": "shaab.mp3", "مَلِك": "malik.mp3", "وَزِير": "wazir.mp3", "جَيْش": "jaysh.mp3", "حَرْب": "harb.mp3", "نَفْط": "naft.mp3", "حُكْم": "hukm.mp3", "شَرْق": "sharq.mp3", "غَرْب": "gharb.mp3", "جَامِعَة": "jamia.mp3", "دَوْلَة": "dawla.mp3", "سِيَاسَة": "siyasa.mp3", "أَمْن": "amn.mp3", "سُؤَال": "suaal.mp3", "كِتَابٌ": "kitabun.mp3", "شُكْرًا": "shukran.mp3", "يَوْم": "yawm.mp3", "كَبِير": "kabir.mp3", "خُبْز": "khubz.mp3", "ضَيْف": "dayf.mp3", "مَدْرَسَة": "madrasa.mp3", "حُكُومَة": "hukuma.mp3", "عَلَى": "ala.mp3", "مُسْتَشْفَى": "mustashfa.mp3", "سَمَاء": "samaa.mp3", "رَئِيس": "rais.mp3", "آخِر": "akhir.mp3", "الأُمَم المُتَّحِدَة": "al-umam-al-muttahida.mp3", "كِتَاب": "kitab.mp3", "وَلَد": "walad.mp3", "بِنْت": "bint.mp3", "إِسْلَام": "islam.mp3", "نُور": "nur.mp3", "فِيل": "fil.mp3"};
 const WAUD_CREDIT=Object.keys(WAUD).length?' Word recordings: Shtooka Project (Nhaily Mustapha, Zannane Mohamed; Vion Nicolas, Heulin Frédéric), <a href="https://creativecommons.org/licenses/by/3.0/us/">CC BY 3.0 US</a>, via Wikimedia Commons; trimmed and re-encoded. Some word recordings: Lingua Libre speakers Al-jahbaḏ, AdrianAbdulBaha, AlNatiq, Khalil.rantissi, Fjmustak and Zinou2go (CC BY, CC BY-SA, CC0), via Wikimedia Commons; re-encoded.':'';
 const hasAudio=()=>true;
+// "Can't listen now": listening questions are swapped for silent ones until this time (ms). Per device, not synced, not progress.
+const NOLISTEN='harf-nolisten',listenOff=()=>+(localStorage.getItem(NOLISTEN)||0)>Date.now(),listenMins=()=>Math.max(1,Math.ceil((+localStorage.getItem(NOLISTEN)-Date.now())/60000));
+function listenPause(){localStorage.setItem(NOLISTEN,Date.now()+15*60000);try{speechSynthesis.cancel()}catch(e){}
+ if(view==='quiz'&&S&&S.qs){for(let j=S.done?S.i+1:S.i;j<S.qs.length;j++){const q=S.qs[j];if(q&&q.audio&&q.re){const n=q.re();if(n)S.qs[j]=n}}if(!S.done)quiz();else{const c=$('.lchip-slot');if(c)c.innerHTML=lchip()}}
+ toast('Listening is off for 15 minutes. Nothing is marked wrong.')}
+function listenOn(){localStorage.removeItem(NOLISTEN);if(view==='quiz'){const c=$('.lchip-slot');if(c)c.innerHTML=''}toast('Listening is back on.')}
+const lchip=()=>listenOff()?`<button class="lchip" data-a="listenon" title="Turn listening back on">🔇 ${listenMins()} min · Turn on</button>`:'';
+const offToast=()=>toast(`Listening is off for ${listenMins()} more min. Tap here to turn it back on.`,listenOn);
 function playRec(c){if(!REC[c])return false;const a=new Audio('audio/'+REC[c]+'.mp3');a.play().catch(()=>say(byC[c].a));return true}
 function hear(c,x){if(!(c&&playRec(c)))say(x)}
 // Steps to install an Arabic voice, for the device in use. Shown in a panel that stays until closed (a toast vanished before it could be read).
@@ -1176,7 +1186,7 @@ function letterQ(l,type,pool){const k='L:'+l.c,b={k,type,re:()=>letterQ(l,type,p
  if(type==='rname')return{...b,p:`Which one is <b>${l.n}</b>?`,ar:1,...mc(l,distract(l,pool),x=>x.c)};
  if(type==='sound')return{...b,p:'What sound does it make?',g:l.c,sayx:sound(l),...mc(l,distract(l,pool,x=>x.s!==l.s,true),x=>x.s)};
  if(type==='rsound')return{...b,p:`Which letter makes the sound <b>“${l.s}”</b>?`,ar:1,sayx:sound(l),...mc(l,distract(l,pool,x=>x.s!==l.s,true),x=>x.c)};
- if(type==='listen'&&!REC[l.c]&&!ttsOk())return letterQ(l,'name',pool);
+ if(type==='listen'&&(listenOff()||!REC[l.c]&&!ttsOk()))return letterQ(l,'name',pool);
  if(type==='listen')return{...b,p:'Tap the letter you hear',audio:l.a,audioC:l.c,ar:1,...mc(l,distract(l,pool,()=>true,true),x=>x.c)};
  if(type==='spot'){const ws=[...W.map(w=>w[0]),...X.filter(x=>x[1]&&!x[0].includes(' ')).map(x=>x[0])].map(strip).filter(w=>w.includes(l.c)&&[...w].length>=3);
   if(!ws.length)return letterQ(l,'name',pool);const w=pick(ws),ch=[...w],parts=`Letter by letter: <bdi class="ar">${ch.join(' ')}</bdi>`;
@@ -1247,6 +1257,7 @@ function startMode(m){const pool=UL();
   return run('Unvowelled reading',ks.map(k=>k[0]==='W'?wordQ(+k.slice(2),pick(['wread','wmean','wmean']),true):extraQ(+k.slice(2),true)),()=>startMode('bare'),'bare')}
  if(m==='root'){const now=Date.now(),due=k=>(R(k)||{d:now-1}).d,ks=shuffle(RL.map((_,i)=>'R:'+i)).sort((a,b)=>due(a)-due(b)).slice(0,12);
   return run('Roots and patterns',shuffle(ks).map(k=>rootQ(+k.slice(2))),()=>startMode('root'),'root')}
+ if((m==='listen'||m==='klisten')&&listenOff())return offToast();
  if(m==='listen'){if(!hasAudio())return voiceHelp('Listening tests need an Arabic speech voice on this device, and none is installed.');const ls=pool.length>=8?pool:L.slice(0,8);
   return run('Listening',shuffle(spread(weakFirst(ls),15)).map(l=>letterQ(l,'listen',ls)),()=>startMode('listen'),'listen')}
  if(m==='vow'){let ls=pool.filter(l=>l.t);if(ls.length<4)ls=L.slice(1,8);return run('Vowel marks',withIntros(Array.from({length:12},()=>sylQ(pick(ls),pick(SYL)))),()=>startMode('vow'),'vow')}
@@ -1291,9 +1302,9 @@ const kNew=()=>KKEYS().filter(k=>!R(k));
 const kMiss=()=>KKEYS().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
 function kOthers(k,n=3){const w=kw(k),pool=KKEYS().filter(x=>x!==k&&kw(x)&&kw(x)[2]!==w[2]&&bareAr(kw(x)[0])!==bareAr(w[0])),same=pool.filter(x=>kw(x)[3]===w[3]);
  return [...new Set([...shuffle(same).slice(0,2),...shuffle(pool)])].slice(0,n).map(kw)}
-function kTypes(k){const w=kw(k),t=ttsOk()?['ken','ken','kar','klisten']:['ken','kar'];if(!s2open())return t;
+function kTypes(k){const w=kw(k),t=ttsOk()&&!listenOff()?['ken','ken','kar','klisten']:['ken','kar'];if(!s2open())return t;
  if(plOf(w))t.push('kpl','kps');if(vbOf(w)){t.push('kroot');if(kprOK(w))t.push('kpr','kpr')}return t}
-function kq(k,type){const w=kw(k);if(!w)return null;type=type||pickType(k,kTypes(k));
+function kq(k,type){const w=kw(k);if(!w)return null;type=type||pickType(k,kTypes(k));if(type==='klisten'&&listenOff())type='ken';
  if(['kpl','kps','kpr','kroot'].includes(type))return kq2(k,type,w);
  const o=shuffle([w,...kOthers(k)]),gn=w[4]?` (${w[4]==='f'?'feminine':'masculine'})`:'',inf=s2open()?kInfo(w):'';
  const b={k,type,re:()=>kq(k,type),sayx:w[0],ans:o.indexOf(w),after:`<span class="ar">${w[0]}</span> ${w[1]}, “${w[2]}”${gn}${inf?`<span class="why">${inf}</span>`:''}${rootLine(w[0])}`};
@@ -1614,8 +1625,8 @@ function letterCard(l){const f=forms(l),w=W.find(x=>x[0].includes(l.c));
 const INTRO_X=[['ة','tāʾ marbūṭa: word-final "a"'],['ى','alif maqṣūra: word-final "ā"'],['ء','hamza: a catch in the throat'],['أ إ','hamza on or under alif: a / i'],['ؤ ئ','hamza on wāw or yāʾ seats'],['آ','madda: ʾā'],['ال','al-, "the"'],['الشَّمْس','sun letter: ash-shams'],['ـٌ ـٍ ـً','tanween: -un, -in, -an']];
 function quiz(){view='quiz';clearTimeout(timerQ);const q=S.qs[S.i];S.done=false;
  const prog=S.timed?`<span class="clock" id="clock">${Math.max(0,Math.ceil((S.end-Date.now())/1000))}s</span><span class="grow"></span><span>${S.right} correct</span>`:`<div class="bar"><i style="width:${S.i/S.qs.length*100}%"></i></div><span>${S.i+1}/${S.qs.length}</span>`;
- const head=`<main><div class="top"><button class="btn ghost" data-a="home">Close</button>${prog}</div><div class="card">`;
- if(q.intro==='K'){const w=kw(q.k);app.innerHTML=head+`<p class="prompt">New word. Take it in, then you'll be tested.</p><div class="meta"><p class="word ar">${w[0]}</p><b>${w[2]}</b><p>${w[1]}${w[4]?' · '+(w[4]==='f'?'feminine':'masculine'):''}${w[5]&&w[5]!=='Your words'?' · '+w[5]:''}</p>${(s2open()||vbOf(w))&&kInfo(w)?`<p class="why">${kInfo(w)}</p>`:''}${rootLine(w[0])?`<p>${rootLine(w[0])}</p>`:''}<button class="say" data-a="say" data-x="${w[0]}">Hear it</button></div><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:18px">Got it, test me</button></div></main>`;say(w[0]);return}
+ const head=`<main><div class="top"><button class="btn ghost" data-a="home">Close</button>${prog}<span class="lchip-slot">${lchip()}</span></div><div class="card">`;
+ if(q.intro==='K'){const w=kw(q.k);app.innerHTML=head+`<p class="prompt">New word. Take it in, then you'll be tested.</p><div class="meta"><p class="word ar">${w[0]}</p><b>${w[2]}</b><p>${w[1]}${w[4]?' · '+(w[4]==='f'?'feminine':'masculine'):''}${w[5]&&w[5]!=='Your words'?' · '+w[5]:''}</p>${(s2open()||vbOf(w))&&kInfo(w)?`<p class="why">${kInfo(w)}</p>`:''}${rootLine(w[0])?`<p>${rootLine(w[0])}</p>`:''}<button class="say" data-a="say" data-x="${w[0]}">Hear it</button></div><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:18px">Got it, test me</button></div></main>`;if(!listenOff())say(w[0]);return}
  if(q.intro==='G'){P.seen['G'+q.t]=1;save();app.innerHTML=head+`<p class="prompt">New rule</p><h2>${GRULE[q.t][0]}</h2><p class="rule">${GRULE[q.t][1]}</p><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:12px">Got it, test me</button></div></main>`;return}
  if(q.intro==='L'){app.innerHTML=head+`<p class="prompt">New letter. Take it in, then you'll be tested.</p>${letterCard(q.l)}<button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:12px">Got it, test me</button></div></main>`;return}
  if(q.intro==='V'){P.seen.vow=1;save();app.innerHTML=head+`<h2>Vowel marks</h2><p>Arabic writes short vowels as small marks above or below a letter. Beginner texts show them; news mostly leaves them out, so learn them now and you can sound out any vowelled word.</p>
@@ -1625,7 +1636,7 @@ function quiz(){view='quiz';clearTimeout(timerQ);const q=S.qs[S.i];S.done=false;
  q.selfMode=!!(P.pref&&P.pref.self)&&SELF_TYPES.includes(q.type)&&!S.timed&&!S.exam;
  if(q.selfMode){const st=q.word?`<p class="word ar${q.wordSm?' sm':''}">${q.word}</p>`:'';
   app.innerHTML=head+`<p class="prompt">${q.p}</p>${st}<p class="aloud">${q.type==='root'?'Say the three root letters in your head, then reveal.':'Say the Arabic word aloud, then reveal.'}</p><div id="selfbox" class="selfbox"><button class="btn sun" data-a="reveal" id="rv" style="width:100%">Show answer</button></div><div class="fb" id="fb"></div></div></main>`;return}
- const stage=q.audio?`<button class="btn big-say" data-a="hear" data-c="${q.audioC||''}" data-x="${q.audio}">Play again</button>`:q.word?`<p class="word ar${q.wordSm?' sm':''}">${q.word}</p>`:q.g?`<p class="glyph ar">${q.g}</p>`:'';
+ const stage=q.audio?`<button class="btn big-say" data-a="hear" data-c="${q.audioC||''}" data-x="${q.audio}">Play again</button><button class="btn ghost nolisten" data-a="nolisten">Can’t listen now</button>`:q.word?`<p class="word ar${q.wordSm?' sm':''}">${q.word}</p>`:q.g?`<p class="glyph ar">${q.g}</p>`:'';
  app.innerHTML=head+`<p class="prompt">${q.p}</p>${stage}<div class="opts">${q.opts.map((o,i)=>`<button class="opt${q.ar?' ar':''}${q.arSm?' sm':''}" data-a="pick" data-i="${i}"><span class="k" aria-hidden="true">${i+1}</span>${o}</button>`).join('')}</div>${S.timed?'':'<p class="aloud">Say it aloud before you tap.</p>'}<div class="fb" id="fb">${S.exam?'<span class="why">No feedback in exam mode. Your mark comes at the end.</span>':''}</div></div></main>`;
  if(q.audio)hear(q.audioC,q.audio)}
 const SELF_TYPES=['kar','root'];
@@ -1676,7 +1687,7 @@ function showLetter(c){const o=document.createElement('div');o.className='ov';o.
 /* ---------- events ---------- */
 let resetArm=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
- ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>answer(i),next:nextQ,again:()=>S.again(),
+ ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>answer(i),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
   sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w])delete P.pause[w];else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
   reveal,selfok:()=>selfGrade(true),selfmiss:()=>selfGrade(false),selftog:()=>{P.pref=P.pref||{};P.pref.self=!P.pref.self;P.pref.t=Date.now();save();home();toast(P.pref.self?'Self-grade recall is on for Recall and Roots.':'Back to multiple choice.')},
   syncon:()=>{const t=($('#tok').value||'').trim();if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t))return toast('That does not look like a GitHub token. It should start with github_pat_.');gTok=t;lsSet(GK,t);setSync('Connecting to GitHub…');initSync().then(home)},
