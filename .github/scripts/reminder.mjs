@@ -23,9 +23,9 @@ const webpush=createRequire(process.cwd()+'/')('web-push');
 const vkey=(process.env.VAPID_PRIVATE_KEY||'').replace(/[\s"'=]/g,'').replace(/\+/g,'-').replace(/\//g,'_');
 if(!vkey){console.log('VAPID_PRIVATE_KEY secret is empty.');process.exit(1)}
 webpush.setVapidDetails('https://samwilliams2502.github.io/harf-arabic/',VAPID_PUB,vkey);
-const st=P.streak&&P.streak.n||0,keep=st>1?` Keep your ${st}-day streak going.`:'';
-// iOS already shows "from Harf Arabic" under the title, so the title does not repeat the app name.
-const body=due?`${due===1?'1 review is':`${due} reviews are`} ready, about ${due>20?15:10} minutes.${keep}`:st>1?`Keep your ${st}-day streak going with one quick letters test.`:'One quick letters test keeps your letters fresh.';
-const msg=JSON.stringify({title:'Time for your Arabic',body,url:'./'});
+const st=P.streak&&P.streak.n||0;
+// iOS adds "from Harf Arabic" under the title of every web-app notification; it cannot be turned off.
+const body=due?`${due===1?'1 quick review is':`${due} quick reviews are`} ready for you.${st>1?` You're on a ${st}-day streak, keep it rolling!`:' A few minutes and you are done.'}`:st>1?`You're on a ${st}-day streak! One quick letters test keeps it rolling.`:'One quick letters test today and you are a step closer to reading Arabic.';
+const msg=JSON.stringify({title:'Time for Arabic',body,url:'./'});
 let ok=0;for(const s of push.subs){try{await webpush.sendNotification(s.sub,msg,{TTL:6*3600});ok++}catch(e){console.log('push failed',e.statusCode,(e.body||'').slice(0,120))}}
 console.log(`sent to ${ok}/${push.subs.length}`);if(!ok)process.exit(1);
