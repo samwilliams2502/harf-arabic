@@ -1134,7 +1134,8 @@ function hear(c,x){if(!(c&&playRec(c)))say(x)}
 function browserSay(x){const v=voice();if(!v){toast('No Arabic voice on this device. On iPhone add one in Settings, Accessibility, Spoken Content, Voices.');return}
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.voice=v;u.lang=v.lang;u.rate=.75;speechSynthesis.speak(u)}
 function say(x){if(WAUD[x]){const a=new Audio('audio-words/'+WAUD[x]);a.play().catch(()=>{delete WAUD[x];say(x)});return}browserSay(x)}
-const sound=l=>l.c==='ا'?'آ':[FA,KA,DA].map(m=>l.c+m).join(' ');
+// The letter's sound, said once with a short a (b → بَ "ba"). It used to say all three vowels (ba bi bu), which sounded like more than one letter.
+const sound=l=>l.c==='ا'?'آ':l.c+FA;
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.append(t);setTimeout(()=>t.remove(),3500)}
 
 /* ---------- question builders ---------- */
