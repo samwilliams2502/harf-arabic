@@ -113,6 +113,10 @@ section{margin-bottom:44px}
 .fb .why{flex-basis:100%;color:var(--mute);font-size:15px}
 .fb .hook{flex-basis:100%;font-size:15px;line-height:1.45;padding:10px 12px;border-radius:12px;background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.25)}
 .fb .hook .row{margin-top:8px}.fb .hook input{flex:1;min-width:0;font:inherit;color:var(--ink);background:#111726;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;min-height:40px}
+.fl{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:14px;color:var(--mute)}.fl .fsel{width:100%}
+.btn.sm{padding:6px 12px;min-height:34px;font-size:14px}.cwl>div{align-items:center}
+.tab{position:relative}.sdot{position:absolute;top:6px;right:4px;width:8px;height:8px;border-radius:50%;background:#FBBF24;box-shadow:0 0 0 2px rgba(251,191,36,.25)}
+.warnbar{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);color:#FDE68A;font-size:14px;line-height:1.45}
 .wl .lch{color:#f5a623;font-size:12px;font-weight:600}
 .fb .ar{font-size:24px}
 .say{border:1px solid var(--line);padding:6px 14px;font-size:15px;background:var(--card)}
@@ -470,11 +474,14 @@ const missKeys=()=>cands().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||
 const GK='harf-gist-token',GI='harf-gist-id',GF='harf-progress.json',GAPI='https://api.github.com';
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
 let gTok=lsGet(GK),gId=lsGet(GI),lastPull=0,lastSync=0;
+// Sync health: if sync is on but has not succeeded on this device for 48 hours (expired token, say), the Sync tab gets an amber dot.
+if(gTok&&!lsGet('harf-last-sync'))lsSet('harf-last-sync',String(Date.now()));
+const syncStale=()=>!!gTok&&Date.now()-(+lsGet('harf-last-sync')||Date.now())>48*36e5;
 let ref=null,writing=false,again=false,timer=0,syncMsg='Progress is saved on this device.';
 const OKMSG=()=>'Progress synced'+(lastSync?' at '+new Date(lastSync).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'. It follows you between phone and laptop.';
 function save(){P.t=Date.now();if(typeof wordsKnown==='function'){const n=wordsKnown();if(n||P.wlog[day()])P.wlog[day()]=n}try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(ref){clearTimeout(timer);timer=setTimeout(flush,8000)}}
 async function flush(){timer=0;if(!ref)return;if(writing){again=true;return}writing=true;
- try{await ref.set(JSON.parse(JSON.stringify(P)));lastSync=Date.now();setSync(OKMSG())}
+ try{await ref.set(JSON.parse(JSON.stringify(P)));lastSync=Date.now();lsSet('harf-last-sync',String(lastSync));setSync(OKMSG())}
  catch(e){setSync(syncErr(e))}
  writing=false;if(again){again=false;flush()}}
 function setSync(m){syncMsg=m;document.querySelectorAll('.sync-msg,#sync').forEach(e=>e.textContent=m)}
@@ -484,7 +491,15 @@ function gh(path,o={}){const h={Authorization:'Bearer '+gTok,Accept:'application
 async function findGist(){for(let pg=1;pg<=10;pg++){const l=await gh('/gists?per_page=100&page='+pg);const g=l.find(x=>x.files&&x.files[GF]);if(g)return g.id;if(l.length<100)break}return''}
 async function readGist(){const g=await gh('/gists/'+gId),f=g.files&&g.files[GF];if(!f)return null;let t=f.content;if(f.truncated)t=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text());try{return JSON.parse(t)}catch(e){return null}}
 const gistRef={set:d=>gh('/gists/'+gId,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:JSON.stringify(d)}}})})};
-function merge(a,b){const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items};const im=x=>x.m||x.t||0;for(const[k,v]of Object.entries(b.items||{}))if(!o.items[k]||im(v)>im(o.items[k]))o.items[k]=v;
+/* Custom words merge by their Arabic (Dec 2026). P.cw slots never move (progress is keyed C:index), a deleted word leaves null,
+   and P.cwdel = {arabic: ms} tombstones stop a delete being undone by another device. Each entry's 7th field {t} is its last edit. */
+const cwT=w=>w&&w[6]&&w[6].t||0;
+function mergeCw(a,b){const out=(a.cw||[]).map(w=>w&&[...w]),at={},map={},del={...(a.cwdel||{})};for(const[k,v]of Object.entries(b.cwdel||{}))del[k]=Math.max(del[k]||0,v);
+ out.forEach((w,i)=>{if(w)at[w[0]]=i});(b.cw||[]).forEach((w,j)=>{if(!w)return;let i=at[w[0]];if(i==null){out.push([...w]);i=at[w[0]]=out.length-1}else if(cwT(w)>cwT(out[i]))out[i]=[...w];map[j]=i});
+ out.forEach((w,i)=>{if(w&&del[w[0]]&&del[w[0]]>=cwT(w))out[i]=null});
+ const re=k=>k[0]==='C'&&map[+k.slice(2)]!=null?'C:'+map[+k.slice(2)]:k[0]==='C'?null:k,rk=o=>{const x={};for(const[k,v]of Object.entries(o||{})){const n=re(k);if(n)x[n]=v}return x};
+ return{cw:out,cwdel:del,items:rk(b.items),notes:rk(b.notes)}}
+function merge(a,b){const mc=mergeCw(a,b);b={...b,items:mc.items,notes:mc.notes};const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items};const im=x=>x.m||x.t||0;for(const[k,v]of Object.entries(b.items||{}))if(!o.items[k]||im(v)>im(o.items[k]))o.items[k]=v;
  const sa=a.streak||{},sb=b.streak||{};o.streak=(sb.day||'')>(sa.day||'')||(sb.day===sa.day&&sb.n>sa.n)?sb:sa;o.t=Math.max(a.t||0,b.t||0);
  o.u=Math.max(a.u||0,b.u||0);initDc(a);initDc(b);o.dc={};for(const dv of new Set([...Object.keys(a.dc),...Object.keys(b.dc)])){const x=a.dc[dv]||{},y=b.dc[dv]||{},m={conf:{},ty:{}};
   for(const k of new Set([...Object.keys(x.conf||{}),...Object.keys(y.conf||{})]))m.conf[k]=Math.max((x.conf||{})[k]||0,(y.conf||{})[k]||0);
@@ -492,7 +507,7 @@ function merge(a,b){const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items}
   o.dc[dv]=m}totals(o);
  const hs=[...(a.hist||[]),...(b.hist||[])].sort((x,y)=>(x.t||0)-(y.t||0));o.hist=hs.filter((h,i)=>hs.findIndex(g=>g.t===h.t&&g.m===h.m)===i).slice(-120);o.seen={...(a.seen||{}),...(b.seen||{})};
  const ba=a.best||{},bb=b.best||{};for(const k of new Set([...Object.keys(ba),...Object.keys(bb)]))o.best[k]=Math.max(ba[k]||0,bb[k]||0);
- o.cw=((b.cw||[]).length>(a.cw||[]).length?b.cw:a.cw)||[];const gs=[...(a.gates||[]),...(b.gates||[])];o.gates=gs.filter((g,i)=>gs.findIndex(h=>h.t===g.t)===i).sort((x,y)=>x.t-y.t);
+ o.cw=mc.cw;o.cwdel=mc.cwdel;const gs=[...(a.gates||[]),...(b.gates||[])];o.gates=gs.filter((g,i)=>gs.findIndex(h=>h.t===g.t)===i).sort((x,y)=>x.t-y.t);
  o.pause={...(a.pause||{}),...(b.pause||{})};o.done={...(a.done||{})};for(const[k,v]of Object.entries(b.done||{}))o.done[k]={...(o.done[k]||{}),...v};
  o.wlog={...(a.wlog||{})};for(const[k,v]of Object.entries(b.wlog||{}))o.wlog[k]=Math.max(o.wlog[k]||0,v);o.stage=Math.max(a.stage||1,b.stage||1);o.open2=a.open2||b.open2?1:0;o.pref=((b.pref||{}).t||0)>((a.pref||{}).t||0)?{...b.pref}:{...(a.pref||{})};o.wq=n.wq;o.wg=n.wg;
  o.rv={...(a.rv||{})};for(const[k,v]of Object.entries(b.rv||{}))o.rv[k]=Math.max(o.rv[k]||0,v);
@@ -506,7 +521,7 @@ async function initSync(){if(!gTok){ref=null;setSync('Progress is saved on this 
   if(!gId){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Harf Arabic progress (written by the Harf app; do not rename the file)',public:false,files:{[GF]:{content:JSON.stringify(P)}}})});gId=g.id;remote=JSON.parse(JSON.stringify(P))}
   lsSet(GI,gId);ref=gistRef;const before=JSON.stringify(P);
   if(remote){P=merge(P,remote);initU();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
-  if(!remote||JSON.stringify(remote)!==JSON.stringify(P))await flush();else{lastSync=Date.now();setSync(OKMSG())}
+  if(!remote||JSON.stringify(remote)!==JSON.stringify(P))await flush();else{lastSync=Date.now();lsSet('harf-last-sync',String(lastSync));setSync(OKMSG())}
   if(view==='home'&&before!==JSON.stringify(P))home();
  }catch(e){setSync(syncErr(e))}}
 function exportProgress(){const b=new Blob([JSON.stringify(P,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='harf-progress-'+day()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -658,7 +673,7 @@ const s3open=()=>(P.stage||1)>=3;
 const openSt=()=>s3open()?3:s2open()?2:1;
 const kOpen=i=>(KST.get(i)||3)<=openSt();
 // Order: Stage 1 words, your own words, then Stage 2 words once Stage 2 is open.
-const KKEYS=()=>[...KORD[0].map(i=>'K:'+i),...(P.cw||[]).map((_,i)=>'C:'+i),...(s2open()?S2KEYS():[]),...(s3open()?KORD[2].map(i=>'K:'+i):[])];
+const KKEYS=()=>[...KORD[0].map(i=>'K:'+i),...(P.cw||[]).flatMap((w,i)=>w?['C:'+i]:[]),...(s2open()?S2KEYS():[]),...(s3open()?KORD[2].map(i=>'K:'+i):[])];
 const S2KEYS=()=>KORD[1].map(i=>'K:'+i);
 const bareAr=t=>t.replace(/[ً-ْٰ]/g,'');
 // Plural info for a noun: from its Stage 2 entry or the Stage 1 plural list.
@@ -874,7 +889,7 @@ let sec=(location.hash||'').slice(1);if(!SECS.some(s=>s[0]===sec))sec='today';
 const STAGES=[['Reading fluency and first words',150,'Read vowelled words fast, sun and moon letters, gender with <bdi class="ar">ة</bdi>, pronouns, this/that, sentences with no “is”, questions with <bdi class="ar">هَلْ</bdi> and <bdi class="ar">مَا</bdi>.'],['Core grammar',450,'Plurals (especially broken ones), possessive endings, the iḍāfa construction, present-tense verbs with their stem vowels, and <bdi class="ar">لَا</bdi>.'],['Verbs, roots and news',750,'Past tense, root patterns, numbers, news vocabulary.'],['Reading headlines',800,'Real headlines, unvowelled text, gist of short news items.']];
 const GATE1='Read 20 vowelled words in 90 seconds at 90% or better, then recall words at 85% or better.';
 const EMBLEM='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.6 4.2 4.8-1.1-1.1 4.8 4.2 2.6-4.2 2.6 1.1 4.8-4.8-1.1L12 22.5l-2.6-4.2-4.8 1.1 1.1-4.8L1.5 12l4.2-2.6-1.1-4.8 4.8 1.1z"/><circle cx="12" cy="12" r="3.2" fill="#111726"/></svg>';
-function navHTML(){return`<div class="appbar"><nav class="tabs" aria-label="Sections"><span class="brand"><i class="emb">${EMBLEM}</i>Harf <span class="ar">حرف</span></span><span class="tablist">${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}</button>`).join('')}</span></nav></div>`}
+function navHTML(){return`<div class="appbar"><nav class="tabs" aria-label="Sections"><span class="brand"><i class="emb">${EMBLEM}</i>Harf <span class="ar">حرف</span></span><span class="tablist">${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}${id==='sync'&&syncStale()?'<i class="sdot" title="Sync has not worked for 2 days" aria-label="Sync problem"></i>':''}</button>`).join('')}</span></nav></div>`}
 function go(s){sec=s;try{history.replaceState(null,'','#'+s)}catch(e){}home();window.scrollTo(0,0)}
 const TOKEN_URL='https://github.com/settings/personal-access-tokens/new?name=Harf+sync&description=Lets+the+Harf+Arabic+app+save+your+progress+to+a+secret+gist.&expires_in=none&gists=write';
 /* ---------- daily reminder (Web Push) ----------
@@ -903,9 +918,9 @@ async function remindOn(){try{const hour=+($('#rhour')||{}).value||19;
 async function remindOff(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();
   const d=await pushFile();d.subs=(d.subs||[]).filter(x=>x.dev!==DEV);await gh('/gists/'+gId,{method:'PATCH',body:JSON.stringify({files:{[PF]:{content:JSON.stringify(d)}}})});
   lsSet(RK,'');toast('Reminders are off on this device.');home()}catch(e){toast('Could not turn off reminders: '+(e.message||e))}}
-function syncPage(){view='home';const on=!!gTok;
+function syncPage(){view='home';const on=!!gTok,stale=syncStale(),ls=+lsGet('harf-last-sync');
  app.innerHTML=band('Sync and backup','حفظ',on?'Sync is on for this device.':'Your progress is saved on this device. Turn on sync to use the same progress on phone and laptop.',[[on?'On':'Off','Sync'],[Object.keys(P.items).length,'Items tracked'],[navigator.onLine?'Online':'Offline','Network']],'')+
- `<main><div class="wrap"><section class="two"><div><h2>Sync between devices</h2>
+ `<main><div class="wrap">${stale?`<p class="warnbar">Sync hasn’t worked on this device since ${fmtDate(ls)}. Your phone and laptop may be drifting apart. The usual cause is an expired GitHub token: make a new one and paste it below, then tap Sync now.</p>`:''}<section class="two"><div><h2>Sync between devices</h2>
  <p class="lead">Progress is stored in a private (secret) gist on your GitHub account, not on Claude. Each device needs a GitHub token that can only read and write gists. The token stays on the device.</p>
  ${on?`<p class="empty sync-msg">${syncMsg}</p><div class="row"><button class="btn" data-a="syncnow">Sync now</button><button class="btn ghost" data-a="syncoff">Turn off on this device</button></div>${gId?`<p class="empty">Gist: <a href="https://gist.github.com/${gId}" target="_blank" rel="noopener">${gId.slice(0,8)}…</a></p>`:''}`:
  `<ol class="lead" style="padding-inline-start:20px"><li><a href="${TOKEN_URL}" target="_blank" rel="noopener">Create a token on GitHub</a>. The form opens filled in (name “Harf sync”, Gists: read and write, no expiry). Scroll down and press <b>Generate token</b>.</li><li>Copy the token (it starts with <code>github_pat_</code>) and paste it here.</li><li>Do the same on your other device, pasting the same token or a new one.</li></ol>
@@ -974,14 +989,21 @@ function words(){view='home';const kn=wordsKnown(),kd=kDue().length,nw=kNew().le
  ['gap','Gap-fill sentences','Pick the word that completes a short sentence. Some test gender agreement too.','___',`${GAP.length} sentences`],['read','Speed reading','90 seconds of vowelled words, with al- on some. The Stage 1 gate needs 20 at 90%.','سُرْعَة',P.best.read?`Best: ${P.best.read}`:''],['kmiss','Word mistakes','Only words you have got wrong, weakest first.','أَخْطَاء',km?`${km} to fix`:'Nothing yet'],
  ...(s2open()?[['kpl','Plurals','Singular to plural and back, including the broken plurals news is full of.','كُتُب',`${PLKEYS().length} nouns`],['kvb','Verbs','Present-tense stem vowels and roots: <bdi class="ar">كَتَبَ يَكْتُبُ</bdi>, root <bdi class="ar">ك-ت-ب</bdi>.','يَكْتُبُ',`${VBKEYS().length} verbs`]]:[])])}${s2open()?'':`<div class="row" style="margin-top:14px;align-items:center"><span class="empty" style="margin:0">Stage 2 adds the next ${KORD[1].length} most common words, plus plurals and present-tense drills. It opens when you pass the Stage 1 gate.</span><button class="btn ghost" data-a="open2">Open it early</button></div>`}${selfToggle()}</section>
  <section><h2>Word list</h2><p class="lead">${tot} words. Bars fill as each word gets solid. Tap a word to hear it.</p>
- <div class="filters"><input type="search" id="wq" placeholder="Search Arabic or English" value="${(P.wq||'').replace(/"/g,'&quot;')}" aria-label="Search words"><select id="wg" aria-label="Group"><option value="">All groups</option>${[...new Set(KKEYS().filter(k=>k[0]==='K').map(k=>kw(k)[5])),...(P.cw.length?['Your words']:[]),...(KKEYS().some(leech)?['Leeches']:[])].map(x=>`<option${x===g?' selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="filters"><input type="search" id="wq" placeholder="Search Arabic or English" value="${(P.wq||'').replace(/"/g,'&quot;')}" aria-label="Search words"><select id="wg" aria-label="Group"><option value="">All groups</option>${[...new Set(KKEYS().filter(k=>k[0]==='K').map(k=>kw(k)[5])),...(P.cw.some(Boolean)?['Your words']:[]),...(KKEYS().some(leech)?['Leeches']:[])].map(x=>`<option${x===g?' selected':''}>${x}</option>`).join('')}</select></div>
  <div class="wlist">${list.map(k=>{const w=kw(k),b=box(k);return`<button class="wl" data-a="say" data-x="${w[0]}"><span class="ar">${w[0]}</span><span><b>${w[2]}</b><small>${w[1]}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}${s2open()&&plOf(w)?` · pl. <bdi class="ar">${plOf(w).pl}</bdi>`:''}${vbOf(w)?` · <bdi class="ar">${vbOf(w).pr}</bdi>`:''}${leech(k)?' · <span class="lch">Leech</span>':''}${noteOf(k)?`<br>Hook: ${esc(noteOf(k))}`:''}</small></span><i class="dots" aria-label="box ${b} of ${MAXB}">${[1,2,3,4,5].map(n=>`<s class="${n<=b?'f':''}"></s>`).join('')}</i></button>`}).join('')||'<p class="empty">No matches.</p>'}</div></section>
- <section><h2>Add your own words</h2><p class="lead">For later stages or words from your reading. One per line: <code>Arabic | transliteration | English</code>. They join your reviews.</p>
- <textarea id="imp" rows="4" class="ar-in" placeholder="سِفَارَة | sifāra | embassy"></textarea><div class="row" style="margin-top:10px"><button class="btn" data-a="import">Add words</button>${P.cw.length?`<span class="empty" style="margin:0;align-self:center">${P.cw.length} of your own so far.</span>`:''}</div></section>
+ <section><h2>Add your own words</h2><p class="lead">For later stages or words from your reading. One per line: <code>Arabic | transliteration | English</code>, and optionally <code>| m</code> or <code>| f</code> for gender. They join your reviews and sync by their Arabic, so words added on phone and laptop both survive.</p>
+ <textarea id="imp" rows="4" class="ar-in" placeholder="سِفَارَة | sifāra | embassy"></textarea><div class="row" style="margin-top:10px"><button class="btn" data-a="import">Add words</button>${P.cw.some(Boolean)?`<span class="empty" style="margin:0;align-self:center">${P.cw.filter(Boolean).length} of your own so far.</span>`:''}</div>
+ ${P.cw.some(Boolean)?`<div class="tbl cwl" style="margin-top:14px">${P.cw.map((w,i)=>w?`<div><span class="ar">${esc(w[0])}</span><span>${esc(w[2])}<small> · ${esc(w[1]||'')}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}</small></span><button class="btn ghost sm" data-a="cwedit" data-i="${i}">Edit</button></div>`:'').join('')}</div>`:''}</section>
  ${footHTML()}</div></main>`;
  const s=$('#wq');s.addEventListener('input',()=>{P.wq=s.value;clearTimeout(s._t);s._t=setTimeout(()=>{const pos=s.selectionStart;words();const n=$('#wq');n.focus();n.setSelectionRange(pos,pos)},250)});
  $('#wg').addEventListener('change',e=>{P.wg=e.target.value;words()})}
-function importWords(){const t=$('#imp').value,added=[];for(const line of t.split('\n')){const p=line.split('|').map(s=>s.trim());if(p.length>=3&&p[0]&&p[2]&&!KI[p[0]]&&!P.cw.some(w=>w[0]===p[0])){const w=[p[0],p[1],p[2],'n','', 'Your words'];P.cw.push(w);added.push(w)}}
+function cwEdit(i){const w=P.cw[i];if(!w)return;ovOpen(`<h2>Edit your word</h2><p class="ar" style="font-size:30px;margin:6px 0">${esc(w[0])}</p>
+ <label class="fl">Transliteration<input id="cwt" class="fsel" value="${esc(w[1]||'')}"></label><label class="fl">English<input id="cwe" class="fsel" value="${esc(w[2]||'')}"></label>
+ <label class="fl">Gender<select id="cwg" class="fsel">${[['','Not a noun / not set'],['m','Masculine'],['f','Feminine']].map(([v,t])=>`<option value="${v}"${(w[4]||'')===v?' selected':''}>${t}</option>`).join('')}</select></label>
+ <div class="row" style="margin-top:14px"><button class="btn" data-a="cwsave" data-i="${i}">Save</button><button class="btn ghost" data-a="cwdel" data-i="${i}">Delete word</button></div>`)}
+function cwSave(i){const w=P.cw[i];if(!w)return;const e=$('#cwe').value.trim();if(!e)return toast('The English can’t be empty.');P.cw[i]=[w[0],$('#cwt').value.trim(),e,w[4]!==$('#cwg').value&&$('#cwg').value?'n':w[3]||'n',$('#cwg').value,w[5]||'Your words',{t:Date.now()}];save();$('.ov.st')?.remove();words();toast('Saved.')}
+function cwDel(i){const w=P.cw[i];if(!w)return;P.cwdel=P.cwdel||{};P.cwdel[w[0]]=Date.now();P.cw[i]=null;delete P.items['C:'+i];if(P.notes)delete P.notes['C:'+i];save();$('.ov.st')?.remove();words();toast('Deleted on every device once it syncs.')}
+function importWords(){const t=$('#imp').value,added=[];for(const line of t.split('\n')){const p=line.split('|').map(s=>s.trim());if(p.length>=3&&p[0]&&p[2]&&KI[p[0]]==null&&!P.cw.some(w=>w&&w[0]===p[0])){const g=/^f/i.test(p[3]||'')?'f':/^m/i.test(p[3]||'')?'m':'';const w=[p[0],p[1],p[2],'n',g,'Your words',{t:Date.now()}];P.cw.push(w);if(P.cwdel)delete P.cwdel[p[0]];added.push(w)}}
  save();words();toast(added.length?`Added ${added.length} word${added.length>1?'s':''}. They’ll appear in your next review.`:'Nothing added. Use: Arabic | transliteration | English')}
 
 function grammar(){view='home';const cats=GACT().map(t=>[t,P.ty[GCAT[t]]]),gd=capped(GTYPES.flatMap(gKeys).filter(k=>isDue(R(k)))).length,gm=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).w>0).length;
@@ -1100,7 +1122,7 @@ let resetArm=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
  ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>answer(i),remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
   sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w]){delete P.pause[w];thaw(Date.now())}else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
-  mnem:saveHook,
+  mnem:saveHook,cwedit:()=>cwEdit(+b.dataset.i),cwsave:()=>cwSave(+b.dataset.i),cwdel:()=>cwDel(+b.dataset.i),
   freeze:()=>{if(frozen()){thaw(Date.now());home();return toast('Freeze ended. Review dates moved forward by the frozen time.')}const w=weekKey(),now=Date.now();P.pause=P.pause||{};P.pause[w]=1;P.frz={s:now,w,m:now};save();home();toast('Frozen until Monday. Your streak holds and nothing comes due.')},
   reveal,selfok:()=>selfGrade(true),selfmiss:()=>selfGrade(false),selftog:()=>{P.pref=P.pref||{};P.pref.self=!P.pref.self;P.pref.t=Date.now();save();home();toast(P.pref.self?'Self-grade recall is on for Recall and Roots.':'Back to multiple choice.')},
   syncon:()=>{const t=($('#tok').value||'').trim();if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t))return toast('That does not look like a GitHub token. It should start with github_pat_.');gTok=t;lsSet(GK,t);setSync('Connecting to GitHub…');initSync().then(home)},
