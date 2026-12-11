@@ -391,6 +391,8 @@ html{overflow-x:clip}
 .ov{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(8px);background:rgba(5,8,15,.9)}.ov>.card,.ov>.card:not(.glass){position:relative;background:#121a2f;-webkit-backdrop-filter:none;backdrop-filter:none}
 .ovx{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:var(--ink,#e8ecf5);font-size:22px;line-height:1;padding:0;cursor:pointer;z-index:2}.ovx:active{background:rgba(255,255,255,.16)}
 .ov>.card>:is(h1,h2,h3):first-of-type{padding-right:44px}
+#nx.cd{position:relative;overflow:hidden}#nx.cd::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--ok);transform-origin:left;animation:cdrain var(--cd,5s) linear forwards}
+@keyframes cdrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 </style>
 </head>
 <body>
@@ -1057,7 +1059,7 @@ function letterCard(l){const f=forms(l),w=W.find(x=>x[0].includes(l.c));
  ${l.j?'':'<div class="note">This letter never joins to the letter after it, so the next letter starts fresh.</div>'}
  ${w?`<p style="text-align:center">In a word: <span class="ar" style="font-size:32px">${w[0]}</span> ${w[1]}, “${w[2]}” <button class="say" data-a="say" data-x="${w[0]}">Hear</button></p>`:''}`}
 const INTRO_X=[['ة','tāʾ marbūṭa: word-final "a"'],['ى','alif maqṣūra: word-final "ā"'],['ء','hamza: a catch in the throat'],['أ إ','hamza on or under alif: a / i'],['ؤ ئ','hamza on wāw or yāʾ seats'],['آ','madda: ʾā'],['ال','al-, "the"'],['الشَّمْس','sun letter: ash-shams'],['ـٌ ـٍ ـً','tanween: -un, -in, -an']];
-function quiz(){view='quiz';clearTimeout(timerQ);const q=S.qs[S.i];S.done=false;
+function quiz(){view='quiz';clearTimeout(timerQ);const q=S.qs[S.i];S.done=false;S.shownAt=Date.now();
  const prog=S.timed?`<span class="clock" id="clock">${Math.max(0,Math.ceil((S.end-Date.now())/1000))}s</span><span class="grow"></span><span>${S.right} correct</span>`:`<div class="bar"><i style="width:${S.i/S.qs.length*100}%"></i></div><span>${S.i+1}/${S.qs.length}</span>`;
  const head=`<main class="qz">${QBG}<div class="top"><button class="btn ghost" data-a="home">Close</button>${prog}<span class="lchip-slot">${lchip()}</span></div><div class="card">`;
  if(q.intro==='K'){const w=kw(q.k);app.innerHTML=head+`<p class="prompt">New word. Take it in, then you'll be tested.</p><div class="meta"><p class="word ar">${w[0]}</p><b>${w[2]}</b><p>${w[1]}${w[4]?' · '+(w[4]==='f'?'feminine':'masculine'):''}${w[5]&&w[5]!=='Your words'?' · '+w[5]:''}</p>${(s2open()||vbOf(w))&&kInfo(w)?`<p class="why">${kInfo(w)}</p>`:''}${rootLine(w[0])?`<p>${rootLine(w[0])}</p>`:''}${q.k[0]==='K'&&fsOf(w)?`<p class="ar" style="font-size:24px;margin:10px 0 2px">${fsOf(w)[0].replace('___',`<span class="gap hl">${w[0].replace(/ـ/g,'')}</span>`)}</p><p class="why">${fsOf(w)[1]} Little words like this are tested inside sentences.</p>`:''}<button class="say" data-a="say" data-x="${w[0]}">Hear it</button></div><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:18px">Got it, test me</button></div></main>`;if(!listenOff())say(w[0]);return}
@@ -1086,7 +1088,10 @@ function answer(i){const q=S.qs[S.i];if(S.done||!q||q.intro)return;S.done=true;c
  if(!ok)S.qs.splice(Math.min(S.i+3,S.qs.length),0,q.re());
  const pl=!ok&&q.optL&&q.optL[i]&&q.optL[i].c?q.optL[i]:null;
  $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?'Correct':'Not quite'}</span><span>${q.after}</span>${pl?`<span class="why">You picked <span class="ar" style="font-size:22px">${pl.c}</span> ${pl.n}, sound “${pl.s}”.</span>`:''}${!ok&&q.why?`<span class="why">${q.why}</span>`:''}${!ok?'<span class="why">It will come back in a few questions.</span>':''}${hookHTML(q,ok)}<button class="say" data-a="say" data-x="${q.sayx}">Hear it</button><button class="btn" data-a="next" id="nx">Next</button>`;
- if(ok)timerQ=setTimeout(nextQ,noteOf(q.k)?3200:q.word||q.type==='x'||q.type==='sun'?2200:1100)}
+ if(ok)autoNext(noteOf(q.k)?7000:5000)}
+// After a right answer, move on by itself after a few seconds; the Next button drains to show the time left. Any other tap on the panel stops the countdown.
+function autoNext(ms){const nx=$('#nx');if(!nx)return;nx.classList.add('cd');nx.style.setProperty('--cd',ms+'ms');timerQ=setTimeout(nextQ,ms);
+ $('#fb').addEventListener('pointerdown',e=>{if(e.target.closest('#nx'))return;clearTimeout(timerQ);nx.classList.remove('cd')},{once:true})}
 // Your memory hook under the answer; on a miss of a leech, a box to write or change it.
 function saveHook(){const q=S&&S.qs[S.i],i=$('#mnem');if(!q||!i)return;setNote(q.k,i.value);toast(i.value.trim()?'Memory hook saved. It shows whenever this comes up.':'Memory hook removed.')}
 function hookHTML(q,ok){if(!q.k||q.noGrade)return'';const n=noteOf(q.k),lc=leech(q.k);
@@ -1137,7 +1142,7 @@ function showLetter(c){const o=document.createElement('div');o.className='ov';o.
 /* ---------- events ---------- */
 let resetArm=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
- ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>answer(i),remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
+ ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>{if(Date.now()-(S.shownAt||0)<450)return;answer(i)},remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
   sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w]){delete P.pause[w];thaw(Date.now())}else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
   mnem:saveHook,cwedit:()=>cwEdit(+b.dataset.i),cwsave:()=>cwSave(+b.dataset.i),cwdel:()=>cwDel(+b.dataset.i),
   freeze:()=>{if(frozen()){thaw(Date.now());home();return toast('Freeze ended. Review dates moved forward by the frozen time.')}const w=weekKey(),now=Date.now();P.pause=P.pause||{};P.pause[w]=1;P.frz={s:now,w,m:now};save();home();toast('Frozen until Monday. Your streak holds and nothing comes due.')},
