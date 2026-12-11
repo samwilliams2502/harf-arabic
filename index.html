@@ -111,6 +111,9 @@ section{margin-bottom:44px}
 .fb:empty{background:none}
 .fb .y{color:var(--ok);font-weight:600}.fb .n{color:var(--bad);font-weight:600}
 .fb .why{flex-basis:100%;color:var(--mute);font-size:15px}
+.fb .hook{flex-basis:100%;font-size:15px;line-height:1.45;padding:10px 12px;border-radius:12px;background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.25)}
+.fb .hook .row{margin-top:8px}.fb .hook input{flex:1;min-width:0;font:inherit;color:var(--ink);background:#111726;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;min-height:40px}
+.wl .lch{color:#f5a623;font-size:12px;font-weight:600}
 .fb .ar{font-size:24px}
 .say{border:1px solid var(--line);padding:6px 14px;font-size:15px;background:var(--card)}
 .say:hover{border-color:var(--blue)}
@@ -173,7 +176,7 @@ h1 .of{font-size:.45em;font-weight:500;color:rgb(255 255 255/.75);letter-spacing
 .chart .line{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .chart .pt circle{fill:var(--blue);stroke:var(--card);stroke-width:2;opacity:0}.chart .pt:hover circle,.chart .pt:last-child circle{opacity:1}
 .filters{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
-.filters input,.filters select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.filters input,.filters select,.fsel,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
 .filters input{flex:1 1 220px}textarea{width:100%;font-size:18px}
 .wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px;max-height:560px;overflow:auto;padding:2px}
 .wl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
@@ -284,7 +287,7 @@ a{color:#FBBF24}
 .tile.hi{color:#0B0F19}
 .tbl>div,.rules details,.rev>div{border-top-color:rgba(255,255,255,.06)}
 .toast{background:#F8FAFC;color:#0A0E17}
-.filters input,.filters select,textarea,#tok{background:#111726!important;border:1px solid rgba(255,255,255,.1)!important;color:var(--ink)!important}
+.filters input,.filters select,.fsel,textarea,#tok{background:#111726!important;border:1px solid rgba(255,255,255,.1)!important;color:var(--ink)!important}
 .gap{color:var(--sun)}
 .ov{background:rgba(5,8,15,.7);z-index:60}
 .stats button.stat{font:inherit;color:inherit;text-align:start;cursor:pointer;transition:background .15s,border-color .15s}
@@ -394,20 +397,39 @@ const pick=a=>a[Math.random()*a.length|0];
 const $=s=>document.querySelector(s);
 
 /* ---------- progress + spaced repetition ---------- */
-const KEY='harf-progress-v1',INT=[0,6e5,864e5,2592e5,6048e5,13824e5];
-const blank=()=>({items:{},streak:{day:'',n:0},t:0,u:0,conf:{},ty:{},hist:[],best:{},seen:{},cw:[],gates:[],pause:{},done:{},wlog:{},stage:1,open2:0});
+// Leitner boxes 0-8: now, 10 min, 1, 3, 7, 16, 35, 75 and 160 days. Boxes 6-8 (Dec 2026) stop mastered items coming back every 16 days forever.
+const KEY='harf-progress-v1',INT=[0,6e5,864e5,2592e5,6048e5,13824e5,3024e6,648e7,13824e6],MAXB=INT.length-1;
+const blank=()=>({items:{},streak:{day:'',n:0},t:0,u:0,conf:{},ty:{},hist:[],best:{},seen:{},cw:[],gates:[],pause:{},done:{},wlog:{},stage:1,open2:0,rv:{},notes:{},frz:null});
 let P=blank();try{P=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
 const R=k=>P.items[k];
 const box=k=>(R(k)||{}).b||0;
+/* Pause Week freeze: P.frz={s:start ms, w:weekKey, m:changed ms, e:end ms once thawed}. While frozen, nothing scheduled before the freeze is due.
+   On thaw, every item last graded before the freeze has its due date moved forward by the frozen time (and r.m set, so sync keeps the moved copy). */
+const frozen=()=>!!(P.frz&&P.frz.s&&!P.frz.e);
+const isDue=r=>!!r&&r.d<=Date.now()&&!(frozen()&&(r.t||0)<P.frz.s);
+// Optional daily review cap (P.pref.cap, 0 = off). P.rv = {day: reviews of due items done that day}.
+const capLeft=()=>{const c=+((P.pref||{}).cap||0);return c?Math.max(0,c-((P.rv||{})[day()]||0)):Infinity};
+const capped=ks=>{const n=capLeft();return n>=ks.length?ks:[...ks].sort((a,b)=>box(a)-box(b)||R(a).d-R(b).d).slice(0,n)};
+// Leeches: items missed 5+ times that still sit below box 3. They get a flag and a place for your own memory hook (P.notes).
+const leech=k=>{const r=R(k);return!!r&&(r.w||0)>=5&&(r.b||0)<3};
+const noteOf=k=>((P.notes||{})[k]||{}).x||'';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function setNote(k,x){P.notes=P.notes||{};P.notes[k]={x:x.trim().slice(0,200),t:Date.now()};save()}
+const wkEnd=w=>{const[y,m,d]=w.split('-').map(Number);return new Date(y,m-1,d+7).getTime()};
+function thaw(at){if(!frozen())return false;const now=Date.now();if(at==null){if(now<wkEnd(P.frz.w))return false;at=wkEnd(P.frz.w)}
+ const s0=P.frz.s,dt=Math.max(0,Math.min(at,now)-s0);for(const r of Object.values(P.items))if(r&&(r.t||0)<s0&&r.d){r.d+=dt;r.m=now}
+ P.frz={...P.frz,e:Math.min(at,now),m:now};save();return true}
 function initU(){if(P.u>=4)return;const idx=Math.max(-1,...L.map((l,i)=>R('L:'+l.c)?i:-1));P.u=Math.min(28,Math.max(4,(Math.floor(idx/4)+1)*4))}
 initDc(P);if(P.dc&&Object.keys(P.dc).length)totals(P);initU();
 const UL=()=>L.slice(0,P.u);
 function grade(k,ok,type,cat,pos){const now=Date.now(),r=Object.assign({b:0,d:0,n:0,w:0},R(k));
  if(pos){r.f=Object.assign({},r.f);if(ok)r.f[pos]=1;else delete r.f[pos]}
- if(ok){if(r.d<=now){r.b=Math.min(5,r.b+1);r.d=now+INT[r.b]}}else{r.w++;r.b=Math.max(0,r.b-2);r.d=now+INT[r.b];r.lt=type;r.lw=now}
- r.c=ok?(r.c||0)+1:0;r.n++;r.t=now;P.items[k]=r;
+ if(R(k)&&isDue(R(k))){P.rv=P.rv||{};const t=day();P.rv[t]=(P.rv[t]||0)+1;const ks=Object.keys(P.rv).sort();if(ks.length>21)ks.slice(0,-14).forEach(x=>delete P.rv[x])}
+ // A miss drops two boxes, and never leaves the item above box 3 (3 days), however long its interval was.
+ if(ok){if(r.d<=now){r.b=Math.min(MAXB,r.b+1);r.d=now+INT[r.b]}}else{r.w++;r.b=Math.max(0,Math.min(3,r.b-2));r.d=now+INT[r.b];r.lt=type;r.lw=now}
+ r.c=ok?(r.c||0)+1:0;r.n++;r.t=now;r.m=now;P.items[k]=r;
  const c=cat||CAT[type];if(c)bumpTy(c,ok)
  const t=day();if(P.streak.day!==t)P.streak={day:t,n:P.streak.day===yest()||(P.pause||{})[weekKey()]&&P.streak.n?P.streak.n+1:1};save()}
 function confuse(a,b){if(!a||!b||a===b)return;const k=[a,b].sort().join('');const d=myDc();d.conf[k]=(d.conf[k]||0)+1;P.conf[k]=(P.conf[k]||0)+1}
@@ -436,7 +458,7 @@ function cands(){const u=P.u,ls=UL(),c=ls.map(l=>'L:'+l.c);
  if(u>=28){X.forEach((_,i)=>c.push('X:'+i));[...ORDER].forEach(ch=>c.push('S:'+ch));RL.forEach((_,i)=>c.push('R:'+i))}
  return [...new Set([...c,...Object.keys(P.items)])].filter(valid)}
 const valid=k=>{const t=k[0],v=k.slice(2);return t==='L'?!!byC[v]:t==='V'?!!byC[v[0]]&&!!SYL.find(s=>s.k===v.slice(1)):t==='W'?!!W[+v]:t==='X'?!!X[+v]:t==='S'?!!byC[v]:t==='R'?!!RL[+v]:false};
-const dueKeys=()=>cands().filter(k=>R(k)&&R(k).d<=Date.now());
+const dueKeys=()=>capped(cands().filter(k=>isDue(R(k))));
 const missKeys=()=>cands().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
 
 /* ---------- storage + sync ----------
@@ -461,7 +483,7 @@ function gh(path,o={}){const h={Authorization:'Bearer '+gTok,Accept:'application
 async function findGist(){for(let pg=1;pg<=10;pg++){const l=await gh('/gists?per_page=100&page='+pg);const g=l.find(x=>x.files&&x.files[GF]);if(g)return g.id;if(l.length<100)break}return''}
 async function readGist(){const g=await gh('/gists/'+gId),f=g.files&&g.files[GF];if(!f)return null;let t=f.content;if(f.truncated)t=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text());try{return JSON.parse(t)}catch(e){return null}}
 const gistRef={set:d=>gh('/gists/'+gId,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:JSON.stringify(d)}}})})};
-function merge(a,b){const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items};for(const[k,v]of Object.entries(b.items||{}))if(!o.items[k]||(v.t||0)>(o.items[k].t||0))o.items[k]=v;
+function merge(a,b){const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items};const im=x=>x.m||x.t||0;for(const[k,v]of Object.entries(b.items||{}))if(!o.items[k]||im(v)>im(o.items[k]))o.items[k]=v;
  const sa=a.streak||{},sb=b.streak||{};o.streak=(sb.day||'')>(sa.day||'')||(sb.day===sa.day&&sb.n>sa.n)?sb:sa;o.t=Math.max(a.t||0,b.t||0);
  o.u=Math.max(a.u||0,b.u||0);initDc(a);initDc(b);o.dc={};for(const dv of new Set([...Object.keys(a.dc),...Object.keys(b.dc)])){const x=a.dc[dv]||{},y=b.dc[dv]||{},m={conf:{},ty:{}};
   for(const k of new Set([...Object.keys(x.conf||{}),...Object.keys(y.conf||{})]))m.conf[k]=Math.max((x.conf||{})[k]||0,(y.conf||{})[k]||0);
@@ -471,7 +493,10 @@ function merge(a,b){const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items}
  const ba=a.best||{},bb=b.best||{};for(const k of new Set([...Object.keys(ba),...Object.keys(bb)]))o.best[k]=Math.max(ba[k]||0,bb[k]||0);
  o.cw=((b.cw||[]).length>(a.cw||[]).length?b.cw:a.cw)||[];const gs=[...(a.gates||[]),...(b.gates||[])];o.gates=gs.filter((g,i)=>gs.findIndex(h=>h.t===g.t)===i).sort((x,y)=>x.t-y.t);
  o.pause={...(a.pause||{}),...(b.pause||{})};o.done={...(a.done||{})};for(const[k,v]of Object.entries(b.done||{}))o.done[k]={...(o.done[k]||{}),...v};
- o.wlog={...(a.wlog||{})};for(const[k,v]of Object.entries(b.wlog||{}))o.wlog[k]=Math.max(o.wlog[k]||0,v);o.stage=Math.max(a.stage||1,b.stage||1);o.open2=a.open2||b.open2?1:0;o.pref=((b.pref||{}).t||0)>((a.pref||{}).t||0)?{...b.pref}:{...(a.pref||{})};o.wq=n.wq;o.wg=n.wg;return o}
+ o.wlog={...(a.wlog||{})};for(const[k,v]of Object.entries(b.wlog||{}))o.wlog[k]=Math.max(o.wlog[k]||0,v);o.stage=Math.max(a.stage||1,b.stage||1);o.open2=a.open2||b.open2?1:0;o.pref=((b.pref||{}).t||0)>((a.pref||{}).t||0)?{...b.pref}:{...(a.pref||{})};o.wq=n.wq;o.wg=n.wg;
+ o.rv={...(a.rv||{})};for(const[k,v]of Object.entries(b.rv||{}))o.rv[k]=Math.max(o.rv[k]||0,v);
+ o.notes={...(a.notes||{})};for(const[k,v]of Object.entries(b.notes||{}))if(!o.notes[k]||(v.t||0)>(o.notes[k].t||0))o.notes[k]=v;
+ const fa=a.frz||null,fb=b.frz||null;o.frz=fa&&fb?((fb.m||0)>(fa.m||0)?{...fb}:{...fa}):fa||fb?{...(fa||fb)}:null;return o}
 async function initSync(){if(!gTok){ref=null;setSync('Progress is saved on this device only. Turn on sync in the Sync tab to share it between phone and laptop.');return}
  if(!navigator.onLine){setSync('Offline. Progress is saved on this device and will sync when you are back online.');return}
  lastPull=Date.now();
@@ -591,7 +616,7 @@ function startTest(){const now=Date.now(),qs=[],later=[];let fresh=[];
  const pool=UL();fresh=[...pool.filter(l=>!R('L:'+l.c)&&!fresh.includes(l)),...fresh].slice(0,6);
  fresh.forEach(l=>{qs.push({intro:'L',l},letterQ(l,'name',pool));shuffle(['sound','rname','rsound']).slice(0,fresh.length<=4?2:1).forEach(t=>later.push(letterQ(l,t,pool)))});
  const c=cands().filter(k=>!fresh.some(l=>'L:'+l.c===k)),byB=(a,b)=>box(a)-box(b),cap={V:3,W:2,X:2,S:2,R:2};
- const due=shuffle(c.filter(k=>R(k)&&R(k).d<=now)).sort(byB),neu=shuffle(c.filter(k=>!R(k))).filter(k=>cap[k[0]]-->0),rest=shuffle(c.filter(k=>R(k)&&R(k).d>now)).sort(byB);
+ const due=shuffle(capped(c.filter(k=>isDue(R(k))))).sort(byB),neu=shuffle(c.filter(k=>!R(k))).filter(k=>cap[k[0]]-->0),rest=shuffle(c.filter(k=>R(k)&&!isDue(R(k)))).sort(byB);
  const n=Math.max(6,15-qs.length/2-later.length),keys=[...new Set([...due.slice(0,Math.max(0,n-Math.min(neu.length,4))),...neu.slice(0,4),...due,...rest])].slice(0,n);
  run(fresh.length?`Test · ${fresh.length} new letter${fresh.length>1?'s':''}`:'Test',[...qs,...withIntros(shuffle([...keys.map(k=>qFor(k)),...later]))],startTest,'test')}
 function startExam(){const g={};shuffle(cands()).forEach(k=>(g[k[0]]=g[k[0]]||[]).push(k));const gs=Object.values(g),c=[];if(g.L)gs.push(g.L,g.L);for(let i=0;c.length<25&&i<200;i++){const a=gs[i%gs.length];if(a.length)c.push(a.shift());else if(gs.every(x=>!x.length))break}const keys=shuffle(spread(c,25));run('Mock exam',withIntros(keys.map(k=>qFor(k))).filter(q=>!q.intro),startExam,'exam',{exam:1})}
@@ -647,7 +672,7 @@ function kInfo(w){const p=plOf(w),v=vbOf(w);
  if(p)return`Plural: <bdi class="ar">${p.pl}</bdi> ${p.plt}, “${p.ple}”${isBroken(p.pl)?' (broken plural)':''}.`;
  if(v)return`Present: <bdi class="ar">${v.pr}</bdi> ${v.prt}${v.sv?`, stem vowel <b>${v.sv}</b>`:''}. Root <bdi class="ar">${v.r}</bdi>.`;return''}
 const wordsKnown=()=>KKEYS().filter(k=>box(k)>=2).length;
-const kDue=()=>KKEYS().filter(k=>R(k)&&R(k).d<=Date.now());
+const kDue=()=>capped(KKEYS().filter(k=>isDue(R(k))));
 const kNew=()=>KKEYS().filter(k=>!R(k));
 const kMiss=()=>KKEYS().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
 function kOthers(k,n=3){const w=kw(k),pool=KKEYS().filter(x=>x!==k&&kw(x)&&kw(x)[2]!==w[2]&&bareAr(kw(x)[0])!==bareAr(w[0])),same=pool.filter(x=>kw(x)[3]===w[3]);
@@ -777,7 +802,7 @@ function gq2(t,x,y,b){
   after:`<span class="ar">${ok}</span>. <bdi class="ar">${p.pl}</bdi> is a plural of things, so the adjective is feminine singular.`,why:GRULE.r[1]}}
 function withGIntros(qs){const out=[],done=new Set();for(const q of qs){const t=q.type&&q.type[0]==='g'?q.type.slice(1):null;if(t&&GRULE[t]&&!P.seen['G'+t]&&!done.has(t)){done.add(t);out.push({intro:'G',t})}out.push(q)}return out}
 function gMode(m){const now=Date.now(),byDue=a=>shuffle(a).sort((x,y)=>((R(x)||{d:now-1}).d)-((R(y)||{d:now-1}).d));
- if(m==='gmix'){const due=GACT().flatMap(t=>gKeys(t)).filter(k=>R(k)&&R(k).d<=now),fill=s2open()?[...GT2.flatMap(t=>byDue(gKeys(t)).slice(0,2)),...shuffle(GT1).flatMap(t=>byDue(gKeys(t)).slice(0,1))]:GT1.flatMap(t=>byDue(gKeys(t)).slice(0,2)),ks=[...new Set([...shuffle(due).slice(0,8),...fill])].slice(0,15);
+ if(m==='gmix'){const due=capped(GACT().flatMap(t=>gKeys(t)).filter(k=>isDue(R(k)))),fill=s2open()?[...GT2.flatMap(t=>byDue(gKeys(t)).slice(0,2)),...shuffle(GT1).flatMap(t=>byDue(gKeys(t)).slice(0,1))]:GT1.flatMap(t=>byDue(gKeys(t)).slice(0,2)),ks=[...new Set([...shuffle(due).slice(0,8),...fill])].slice(0,15);
   return run('Grammar test',withGIntros(shuffle(ks).map(gq)),()=>gMode('gmix'),'gmix')}
  if(m==='gmiss'){const ks=GTYPES.flatMap(t=>gKeys(t)).filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)).slice(0,15);if(!ks.length)return toast('No grammar mistakes on record yet.');return run('Grammar mistakes',spread(ks,Math.max(8,ks.length)).map(gq),()=>gMode('gmiss'),'gmiss')}
  const t=m.slice(1);if(!gOpen(t))return toast('This drill opens with Stage 2.');return run(GCAT[t],withGIntros(byDue(gKeys(t)).slice(0,12).map(gq)),()=>gMode(m),m)}
@@ -882,7 +907,7 @@ function syncPage(){view='home';const on=!!gTok;
  ${remindHTML()}<h2 style="margin-top:28px">Install as an app</h2><p class="lead"><b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>.<br><b>Android:</b> in Chrome, tap ⋮ then <b>Install app</b>.<br><b>Laptop:</b> in Chrome or Edge, click the install icon at the right of the address bar.<br>It then works offline.</p>
  <h2 style="margin-top:28px">Voice</h2><p class="lead">Letters and 31 words use native recordings. Everything else uses your device’s Arabic voice: ${voice()?`<b>${voice().name}</b>.`:'<b>none found</b>. On iPhone add one in Settings, Accessibility, Spoken Content, Voices, Arabic. On Windows add Arabic speech in Settings, Time and language, Speech.'}</p></div></section>${footHTML()}</div></main>`;
  const f=$('#impf');if(f)f.onchange=()=>{const file=f.files[0];if(file)file.text().then(importProgress)}}
-function home(){clearTimeout(timerQ);clearInterval(tick);({today,letters,words,grammar,tests,sync:syncPage}[sec]||today)()}
+function home(){clearTimeout(timerQ);clearInterval(tick);thaw();({today,letters,words,grammar,tests,sync:syncPage}[sec]||today)()}
 function band(title,ar,sub,statsArr,cta){return`<header class="band"><i class="orb o1" aria-hidden="true"></i><i class="orb o2" aria-hidden="true"></i><div class="wrap glass">${navHTML()}<div class="hero2"><div><h1>${title} <span class="ar">${ar}</span></h1><p class="sub">${sub}</p></div>
  <div><div class="stats">${statsArr.map(([b,s,a])=>a?`<button class="stat" data-a="stat" data-s="${a}"><b>${b}</b><span>${s}</span></button>`:`<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>${cta||''}<p class="sync" id="sync">${syncMsg}</p></div></div></div></header>`}
 const selfToggle=()=>`<div class="toggle"><div><b>Self-grade recall</b><small>For Recall (English to Arabic) and Roots: no options. Think of the answer, reveal it, then mark yourself honestly. Harder than multiple choice, and closer to real use.</small></div><button class="switch${P.pref&&P.pref.self?' on':''}" data-a="selftog" role="switch" aria-checked="${!!(P.pref&&P.pref.self)}" aria-label="Self-grade recall"><i></i></button></div>`;
@@ -899,15 +924,15 @@ const lettersPhase=()=>(P.stage||1)===1&&P.u<28;
 // Second letters step, from 8 letters met: your mistakes first, then a different focused drill each day.
 function letterPractice(){if(missKeys().length>=3)return['miss','Fix letter mistakes',`${missKeys().length} letter items you have got wrong, weakest first.`];if(P.u<8)return null;
  const o=[['look','Lookalikes','Letters that differ only by dots.'],['forms','Letter forms','Start, middle and end shapes.'],['snd','Sound-alikes','Heavy and light pairs, like س and ص.'],['spot','Letters in words','Find letters inside joined words.']];return o[new Date().getDate()%o.length]}
-function today(){view='home';const d=(P.done||{})[day()]||{},wk=new Date().getDay(),weekend=wk===0||wk===6,kn=wordsKnown(),kd=kDue().length,gd=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).d<=Date.now()).length,st=stage();
+function today(){view='home';const d=(P.done||{})[day()]||{},wk=new Date().getDay(),weekend=wk===0||wk===6,kn=wordsKnown(),kd=kDue().length,gd=capped(GTYPES.flatMap(gKeys).filter(k=>isDue(R(k)))).length,st=stage();
  // Letters first: until all 28 letters are introduced, the routine is letters only. Words, grammar and speed reading join after.
  const lp=lettersPhase(),lpr=letterPractice();
  const steps=lp?[['n','Letters test','15 min',ready()?'4 new letters are ready. Meet them, then get tested.':P.u>4||dueKeys().length||UL().some(l=>R('L:'+l.c))?`Practise the ${P.u} letters you have. The next 4 unlock once you get each one right 3 times in a row (${UL().filter(strongL).length}/${P.u} there).`:'Your first 4 letters. Meet each one, then get tested on it.','test'],...(lpr?[['l',lpr[1],'10 min',lpr[2],lpr[0]]]:[])]:[['k','Word reviews','10 min','Kalima reviews first, while you are fresh. Due words, then up to 5 new.','kal'],['n','New material','15 min',ready()||dueKeys().length>3?'A letters test: '+(ready()?'4 new letters are ready.':dueKeys().length+' letter items due.'):'A grammar drill, mixed across this stage’s rules.',ready()||dueKeys().length>3?'test':'gmix'],['s','Speed reading','5 min',st===1?'90 seconds of vowelled words. Gate target: 20 at 90%.':'90 seconds of vowelled words, to keep your reading speed up.','read']];
  if(weekend&&!lp)steps.push(['w','Weekly mini-test','15 min','25 questions from the past week, no feedback until the end.','week']);
  const nxt=steps.find(s=>!d[s[0]]),allDone=!nxt;
- const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="${allDone?(lp?'test':'kal'):nxt[4]}">${allDone?(lp?'Extra letters test':'Extra word review'):'Start: '+nxt[1].toLowerCase()}</button><span class="next">${allDone?'Today’s routine is done. Anything more is a bonus.':paused()?(lp?'Pause week: a short letters test keeps them fresh.':'Pause week: just keep the word reviews ticking over.'):nxt[3]}</span></div>`;
+ const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="${allDone?(lp?'test':'kal'):nxt[4]}">${allDone?(lp?'Extra letters test':'Extra word review'):'Start: '+nxt[1].toLowerCase()}</button><span class="next">${allDone?'Today’s routine is done. Anything more is a bonus.':frozen()?'Frozen this week: nothing is due. Anything you do is a bonus.':paused()?(lp?'Pause week: a short letters test keeps them fresh.':'Pause week: just keep the word reviews ticking over.'):nxt[3]}</span></div>`;
  
- app.innerHTML=band(`Stage ${st} <small class="of">of 4</small>`,'اليَوْم',lp?'Letters first. Learn all 28, then words, grammar and speed reading join your routine.':`${STAGES[st-1][0]}. Pass the gate test to open Stage ${Math.min(4,st+1)}.`,lp?[[`${known()}/28`,'letters solid','solid'],[`${P.u}/28`,'letters met','met'],[dueKeys().length,'due today','due'],[streak(),'day streak'+(paused()?' (paused)':''),'streak']]:[[`${kn}/${STAGES[st-1][1]}`,'words known','words'],[`${known()}/28`,'letters solid','solid'],[kd+dueKeys().length+gd,'due today','due'],[streak(),'day streak'+(paused()?' (paused)':''),'streak']],cta)+
+ app.innerHTML=band(`Stage ${st} <small class="of">of 4</small>`,'اليَوْم',lp?'Letters first. Learn all 28, then words, grammar and speed reading join your routine.':`${STAGES[st-1][0]}. Pass the gate test to open Stage ${Math.min(4,st+1)}.`,lp?[[`${known()}/28`,'letters solid','solid'],[`${P.u}/28`,'letters met','met'],[dueKeys().length,'due today','due'],[streak(),'day streak'+(paused()?' (paused)':''),'streak']]:[[`${kn}/${STAGES[st-1][1]}`,'words known','words'],[`${known()}/28`,'letters solid','solid'],[Math.min(capLeft(),kd+dueKeys().length+gd),'due today','due'],[streak(),'day streak'+(paused()?' (paused)':''),'streak']],cta)+
  `<main><div class="wrap"><section class="two match"><div><h2>Today’s routine</h2><p class="lead">${lp?'Letters only for now, about 15 to 25 minutes. Ticks fill in as you finish each part.':weekend?'Weekend: the usual three, plus the weekly mini-test.':'About 30 minutes. Ticks fill in as you finish each part.'}</p><div class="steps">${steps.map(([f,t,min,desc,m])=>{const up=nxt&&nxt[0]===f;return`<button class="step${d[f]?' done':''}${up?' next':''}" data-a="mode" data-m="${m}"><i aria-hidden="true">${d[f]?'✓':''}</i><span><span class="st"><b>${t}</b><em class="pill${up?' amber':''}">${min}</em></span><small class="desc">${desc}</small></span></button>`}).join('')}</div></div>
  ${lp?`<div><h2>Your letters</h2><p class="lead">A letter is solid once you get it right on two spaced reviews and recognise its initial, medial and final forms. New letters come faster: once you have got every letter you have met right 3 times in a row, the next 4 unlock, even on the same day.</p><div class="rows">${rowBar('Letters met',P.u/28*100,P.u+'/28')}${rowBar('Letters solid',known()/28*100,known()+'/28')}</div><p class="empty">Next: words, then grammar and short sentences. They join the routine once all 28 letters are in. You can still open the Words tab any time.</p></div>`:`<div><h2>Words known</h2><p class="lead">Words right on at least two spaced reviews, against this stage’s target.</p><div class="chartwrap">${wordChart(STAGES[st-1][1])}</div></div>`}</section>
  <section><h2>The four stages</h2><p class="lead">Each stage ends in a gate test. Pass it and the next stage opens. No fixed dates.</p><ol class="path">${STAGES.map(([t,n,dsc],i)=>`<li class="${i+1<st?'past':i+1===st?'now':''}"><span class="num">${i+1}</span><div><b>${t}</b><small>${n} words · ${dsc}</small>${i+1===st?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,kn/n*100)}%"></i></div>`:''}</div></li>`).join('')}</ol></section>
@@ -934,15 +959,15 @@ function wordChart(target){const days=Object.keys(P.wlog||{}).sort().slice(-60);
 
 function words(){view='home';const kn=wordsKnown(),kd=kDue().length,nw=kNew().length,tot=KKEYS().length,km=kMiss().length;
  const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="kal">${Object.keys(P.items).some(k=>k[0]==='K')?'Review words':'Start your first words'}</button><span class="next">${kd?`${kd} due, weakest first, then up to 5 new.`:nw?'Nothing due. Next session introduces new words.':'Every word introduced. Reviews keep them sharp.'}</span></div>`;
- const q=(P.wq||'').toLowerCase(),g=P.wg||'',list=KKEYS().filter(k=>{const w=kw(k);return w&&(!g||(k[0]==='C'?g==='Your words':w[5]===g))&&(!q||[...w.slice(0,6),(plOf(w)||{}).pl,(plOf(w)||{}).ple,(vbOf(w)||{}).pr].join(' ').toLowerCase().includes(q))});
+ const q=(P.wq||'').toLowerCase(),g=P.wg||'',list=KKEYS().filter(k=>{const w=kw(k);return w&&(!g||(g==='Leeches'?leech(k):k[0]==='C'?g==='Your words':w[5]===g))&&(!q||[...w.slice(0,6),(plOf(w)||{}).pl,(plOf(w)||{}).ple,(vbOf(w)||{}).pr].join(' ').toLowerCase().includes(q))});
  app.innerHTML=band('Words','كَلِمَات',`Kalima, the Stage ${s2open()?'1 and 2':'1'} vocabulary tester. Arabic to English, English to Arabic, listening and sentences, with spaced repetition.`,[[`${kn}/${STAGES[Math.min(stage(),4)-1][1]}`,'known'],[kd,'due'],[`${tot-nw}/${tot}`,'introduced'],[km,'to fix']],cta)+
  `<main><div class="wrap"><section><h2>Test modes</h2><p class="lead">Review words mixes everything. These focus on one direction or skill.</p>${modeCards([
  ['ken','Meaning','See the Arabic, pick the English.','مَعْنَى'],['kar','Recall','See the English, pick the Arabic. Harder, and closer to real use.','تَذَكُّر'],['klisten','Listening','Hear a word, pick it.','اِسْمَعْ',ttsOk()?'':'Needs a voice'],
  ['gap','Gap-fill sentences','Pick the word that completes a short sentence. Some test gender agreement too.','___',`${GAP.length} sentences`],['read','Speed reading','90 seconds of vowelled words, with al- on some. The Stage 1 gate needs 20 at 90%.','سُرْعَة',P.best.read?`Best: ${P.best.read}`:''],['kmiss','Word mistakes','Only words you have got wrong, weakest first.','أَخْطَاء',km?`${km} to fix`:'Nothing yet'],
  ...(s2open()?[['kpl','Plurals','Singular to plural and back, including the broken plurals news is full of.','كُتُب',`${PLKEYS().length} nouns`],['kvb','Verbs','Present-tense stem vowels and roots: <bdi class="ar">كَتَبَ يَكْتُبُ</bdi>, root <bdi class="ar">ك-ت-ب</bdi>.','يَكْتُبُ',`${VBKEYS().length} verbs`]]:[])])}${s2open()?'':`<div class="row" style="margin-top:14px;align-items:center"><span class="empty" style="margin:0">Stage 2 adds the next ${KORD[1].length} most common words, plus plurals and present-tense drills. It opens when you pass the Stage 1 gate.</span><button class="btn ghost" data-a="open2">Open it early</button></div>`}${selfToggle()}</section>
  <section><h2>Word list</h2><p class="lead">${tot} words. Bars fill as each word gets solid. Tap a word to hear it.</p>
- <div class="filters"><input type="search" id="wq" placeholder="Search Arabic or English" value="${(P.wq||'').replace(/"/g,'&quot;')}" aria-label="Search words"><select id="wg" aria-label="Group"><option value="">All groups</option>${[...new Set(KKEYS().filter(k=>k[0]==='K').map(k=>kw(k)[5])),...(P.cw.length?['Your words']:[])].map(x=>`<option${x===g?' selected':''}>${x}</option>`).join('')}</select></div>
- <div class="wlist">${list.map(k=>{const w=kw(k),b=box(k);return`<button class="wl" data-a="say" data-x="${w[0]}"><span class="ar">${w[0]}</span><span><b>${w[2]}</b><small>${w[1]}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}${s2open()&&plOf(w)?` · pl. <bdi class="ar">${plOf(w).pl}</bdi>`:''}${vbOf(w)?` · <bdi class="ar">${vbOf(w).pr}</bdi>`:''}</small></span><i class="dots" aria-label="${b} of 5">${[1,2,3,4,5].map(n=>`<s class="${n<=b?'f':''}"></s>`).join('')}</i></button>`}).join('')||'<p class="empty">No matches.</p>'}</div></section>
+ <div class="filters"><input type="search" id="wq" placeholder="Search Arabic or English" value="${(P.wq||'').replace(/"/g,'&quot;')}" aria-label="Search words"><select id="wg" aria-label="Group"><option value="">All groups</option>${[...new Set(KKEYS().filter(k=>k[0]==='K').map(k=>kw(k)[5])),...(P.cw.length?['Your words']:[]),...(KKEYS().some(leech)?['Leeches']:[])].map(x=>`<option${x===g?' selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="wlist">${list.map(k=>{const w=kw(k),b=box(k);return`<button class="wl" data-a="say" data-x="${w[0]}"><span class="ar">${w[0]}</span><span><b>${w[2]}</b><small>${w[1]}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}${s2open()&&plOf(w)?` · pl. <bdi class="ar">${plOf(w).pl}</bdi>`:''}${vbOf(w)?` · <bdi class="ar">${vbOf(w).pr}</bdi>`:''}${leech(k)?' · <span class="lch">Leech</span>':''}${noteOf(k)?`<br>Hook: ${esc(noteOf(k))}`:''}</small></span><i class="dots" aria-label="box ${b} of ${MAXB}">${[1,2,3,4,5].map(n=>`<s class="${n<=b?'f':''}"></s>`).join('')}</i></button>`}).join('')||'<p class="empty">No matches.</p>'}</div></section>
  <section><h2>Add your own words</h2><p class="lead">For later stages or words from your reading. One per line: <code>Arabic | transliteration | English</code>. They join your reviews.</p>
  <textarea id="imp" rows="4" class="ar-in" placeholder="سِفَارَة | sifāra | embassy"></textarea><div class="row" style="margin-top:10px"><button class="btn" data-a="import">Add words</button>${P.cw.length?`<span class="empty" style="margin:0;align-self:center">${P.cw.length} of your own so far.</span>`:''}</div></section>
  ${footHTML()}</div></main>`;
@@ -951,7 +976,7 @@ function words(){view='home';const kn=wordsKnown(),kd=kDue().length,nw=kNew().le
 function importWords(){const t=$('#imp').value,added=[];for(const line of t.split('\n')){const p=line.split('|').map(s=>s.trim());if(p.length>=3&&p[0]&&p[2]&&!KI[p[0]]&&!P.cw.some(w=>w[0]===p[0])){const w=[p[0],p[1],p[2],'n','', 'Your words'];P.cw.push(w);added.push(w)}}
  save();words();toast(added.length?`Added ${added.length} word${added.length>1?'s':''}. They’ll appear in your next review.`:'Nothing added. Use: Arabic | transliteration | English')}
 
-function grammar(){view='home';const cats=GACT().map(t=>[t,P.ty[GCAT[t]]]),gd=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).d<=Date.now()).length,gm=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).w>0).length;
+function grammar(){view='home';const cats=GACT().map(t=>[t,P.ty[GCAT[t]]]),gd=capped(GTYPES.flatMap(gKeys).filter(k=>isDue(R(k)))).length,gm=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).w>0).length;
  const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="gmix">Grammar test</button><span class="next">${gd?`${gd} grammar items due. The test puts them first, then mixes every rule.`:'A mixed test across every rule you have open. A short rule card appears the first time you meet each one.'}</span></div>`;
  app.innerHTML=band('Grammar','قَوَاعِد',`Qawāʿid, the Stage ${s2open()?'1 and 2':'1'} rules, tested. Each drill opens with a one-screen rule the first time, then it is all questions.`,[[gd,'due'],[gm,'to fix'],...cats.filter(c=>c[1]).slice(0,2).map(([t,[r,n]])=>[Math.round(r/n*100)+'%',GCAT[t].toLowerCase()])],cta)+
  `<main><div class="wrap"><section><h2>Drills</h2><p class="lead">One rule at a time. Questions come back until they stick.</p>${modeCards([
@@ -971,7 +996,11 @@ function tests(){view='home';const gates=P.gates||[],hist=P.hist.filter(h=>['wee
  ['exam','Letters mock exam','25 questions on the alphabet, graded like a degree.','اِمْتِحَان',P.best.exam?`Best: ${P.best.exam}%`:'']])}</section>
  <section class="two"><div><h2>Score log</h2>${hist.length?`<div class="tbl">${hist.map(h=>`<div><span>${fmtDate(h.t)}</span><span>${LABEL[h.m]||h.m}</span><b>${h.m==='read'?h.r+' read':h.s+'%'}</b></div>`).join('')}</div>`:'<p class="empty">Checkpoint scores collect here with dates.</p>'}</div>
  <div><h2>Gate attempts</h2>${gates.length?`<div class="tbl">${gates.slice(-8).reverse().map(g=>`<div><span>${fmtDate(g.t)}</span><span>${g.s===2?`Stage 2: grammar ${g.a[1]}%`:`Read ${g.a[0]} at ${g.a[1]}%`}, recall ${g.b}%</span><b class="${g.pass?'y':'n'}">${g.pass?'Pass':'Not yet'}</b></div>`).join('')}</div>`:'<p class="empty">No attempts yet. Take it when speed reading is near 20 and you know most of the 150 words.</p>'}
- <h2 style="margin-top:28px">Pause week</h2><p class="lead">Exams or deadlines? Pause this week: your streak holds and Today drops to word reviews only.</p><button class="btn ghost" data-a="pause">${paused()?'Unpause this week':'Pause this week'}</button></div></section>${footHTML()}</div></main>`}
+ <h2 style="margin-top:28px">Pause week</h2><p class="lead">Exams or deadlines? <b>Pause</b> this week: your streak holds and Today drops to word reviews only. <b>Freeze</b> goes further: nothing comes due until Monday, and when the freeze ends every review date moves forward by the time it lasted, so you come back to the queue you left instead of a backlog.</p>
+ ${frozen()?`<p class="empty" style="margin:0 0 10px">Frozen since ${fmtDate(P.frz.s)}. Reviews resume on ${fmtDate(wkEnd(P.frz.w))}.</p>`:''}<div class="row"><button class="btn ghost" data-a="pause">${paused()?'Unpause this week':'Pause this week'}</button><button class="btn ghost" data-a="freeze">${frozen()?'End the freeze now':'Freeze this week'}</button></div>
+ <h2 style="margin-top:28px">Daily review limit</h2><p class="lead">Caps how many due reviews Harf asks for in a day. The most overdue and weakest come first; the rest wait for tomorrow. New items are not counted.</p>
+ <div class="row" style="align-items:center"><select id="rcap" class="fsel" aria-label="Daily review limit">${[0,50,80,120,200].map(n=>`<option value="${n}"${+((P.pref||{}).cap||0)===n?' selected':''}>${n?n+' a day':'No limit'}</option>`).join('')}</select>${(P.pref||{}).cap?`<span class="empty" style="margin:0">${(P.rv||{})[day()]||0} done today.</span>`:''}</div></div></section>${footHTML()}</div></main>`;
+ $('#rcap').addEventListener('change',e=>{P.pref=P.pref||{};P.pref.cap=+e.target.value;P.pref.t=Date.now();save();tests();toast(P.pref.cap?`Reviews capped at ${P.pref.cap} a day.`:'No daily review limit.')})}
 function footHTML(){return`<div class="foot"><span>Letter recordings by Ruaa Ghareeb, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, via <a href="https://commons.wikimedia.org/wiki/Category:Arabic_pronunciation">Wikimedia Commons</a>; trimmed and re-encoded.${WAUD_CREDIT} Other audio uses your device’s text-to-speech voice.</span></div>`}
 
 function letterCard(l){const f=forms(l),w=W.find(x=>x[0].includes(l.c));
@@ -1009,8 +1038,13 @@ function answer(i){const q=S.qs[S.i];if(S.done||!q||q.intro)return;S.done=true;c
  if(S.timed){timerQ=setTimeout(nextQ,ok?300:1200);return}
  if(!ok)S.qs.splice(Math.min(S.i+3,S.qs.length),0,q.re());
  const pl=!ok&&q.optL&&q.optL[i]&&q.optL[i].c?q.optL[i]:null;
- $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?'Correct':'Not quite'}</span><span>${q.after}</span>${pl?`<span class="why">You picked <span class="ar" style="font-size:22px">${pl.c}</span> ${pl.n}, sound “${pl.s}”.</span>`:''}${!ok&&q.why?`<span class="why">${q.why}</span>`:''}${!ok?'<span class="why">It will come back in a few questions.</span>':''}<button class="say" data-a="say" data-x="${q.sayx}">Hear it</button><button class="btn" data-a="next" id="nx">Next</button>`;
- if(ok)timerQ=setTimeout(nextQ,q.word||q.type==='x'||q.type==='sun'?2200:1100)}
+ $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?'Correct':'Not quite'}</span><span>${q.after}</span>${pl?`<span class="why">You picked <span class="ar" style="font-size:22px">${pl.c}</span> ${pl.n}, sound “${pl.s}”.</span>`:''}${!ok&&q.why?`<span class="why">${q.why}</span>`:''}${!ok?'<span class="why">It will come back in a few questions.</span>':''}${hookHTML(q,ok)}<button class="say" data-a="say" data-x="${q.sayx}">Hear it</button><button class="btn" data-a="next" id="nx">Next</button>`;
+ if(ok)timerQ=setTimeout(nextQ,noteOf(q.k)?3200:q.word||q.type==='x'||q.type==='sun'?2200:1100)}
+// Your memory hook under the answer; on a miss of a leech, a box to write or change it.
+function saveHook(){const q=S&&S.qs[S.i],i=$('#mnem');if(!q||!i)return;setNote(q.k,i.value);toast(i.value.trim()?'Memory hook saved. It shows whenever this comes up.':'Memory hook removed.')}
+function hookHTML(q,ok){if(!q.k||q.noGrade)return'';const n=noteOf(q.k),lc=leech(q.k);
+ if(!ok&&lc)return`<span class="hook"><b class="pill amber">Leech</b> Missed ${R(q.k).w} times. Write a memory hook in your own words: a sound-alike, a picture, a sentence. It shows every time this comes up.<span class="row"><input id="mnem" maxlength="200" value="${esc(n)}" placeholder="e.g. qad sounds like ‘could’: qad + past = already"><button class="btn ghost" data-a="mnem">Save</button></span></span>`;
+ return n?`<span class="hook"><b>Your hook:</b> ${esc(n)}</span>`:''}
 function nextQ(){if(view!=='quiz')return;clearTimeout(timerQ);S.i++;
  if(S.timed){if(Date.now()>=S.end)return summary();if(S.i>=S.qs.length)S.qs.push(S.gen());return quiz()}
  if(S.i<S.qs.length)return quiz();summary()}
@@ -1057,7 +1091,9 @@ function showLetter(c){const o=document.createElement('div');o.className='ov';o.
 let resetArm=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
  ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>answer(i),remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
-  sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w])delete P.pause[w];else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
+  sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w]){delete P.pause[w];thaw(Date.now())}else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
+  mnem:saveHook,
+  freeze:()=>{if(frozen()){thaw(Date.now());home();return toast('Freeze ended. Review dates moved forward by the frozen time.')}const w=weekKey(),now=Date.now();P.pause=P.pause||{};P.pause[w]=1;P.frz={s:now,w,m:now};save();home();toast('Frozen until Monday. Your streak holds and nothing comes due.')},
   reveal,selfok:()=>selfGrade(true),selfmiss:()=>selfGrade(false),selftog:()=>{P.pref=P.pref||{};P.pref.self=!P.pref.self;P.pref.t=Date.now();save();home();toast(P.pref.self?'Self-grade recall is on for Recall and Roots.':'Back to multiple choice.')},
   syncon:()=>{const t=($('#tok').value||'').trim();if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t))return toast('That does not look like a GitHub token. It should start with github_pat_.');gTok=t;lsSet(GK,t);setSync('Connecting to GitHub…');initSync().then(home)},
   syncoff:()=>{gTok='';gId='';ref=null;lsSet(GK,'');lsSet(GI,'');setSync('Sync is off. Progress is saved on this device only.');home()},
@@ -1066,6 +1102,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   reset:()=>{if(Date.now()-resetArm<4000){P=blank();initU();save();if(ref)flush();home();toast('Progress reset')}else{resetArm=Date.now();b.textContent='Tap again to erase everything'}}
  })[a]?.()});
 document.addEventListener('keydown',e=>{if(view!=='quiz'||$('.ov'))return;const q=S.qs[S.i];
+ if(e.target&&e.target.closest&&e.target.closest('input,textarea,select')){if(e.key==='Enter'&&e.target.id==='mnem'){e.preventDefault();saveHook()}return}
  if(q&&q.selfMode&&!S.done){if(!q.shown&&(e.key==='Enter'||e.key===' ')){e.preventDefault();reveal()}else if(q.shown&&e.key==='1')selfGrade(true);else if(q.shown&&e.key==='2')selfGrade(false);return}
  if(q&&!q.intro&&!S.done&&e.key>='1'&&e.key<='4'&&+e.key<=q.opts.length)answer(+e.key-1);
  else if((e.key==='Enter'||e.key===' ')&&$('#nx')){e.preventDefault();nextQ()}});
