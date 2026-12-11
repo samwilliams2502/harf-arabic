@@ -13,8 +13,11 @@ const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year
 const date=`${parts.year}-${parts.month}-${parts.day}`,h=+parts.hour;
 const P=await raw('harf-progress.json')||{};
 const studied=!!(P.done&&P.done[date]&&Object.keys(P.done[date]).length);
-const due=Object.values(P.items||{}).filter(r=>r&&r.d&&r.d<=now.getTime()).length;
-if(mode==='decide'){const send=FORCE==='true'||(h>=hour&&!studied);console.log({date,localHour:h,hour,studied,due,send});out('send',send);out('date',date);process.exit(0)}
+// Pause Week freeze (P.frz without an end): nothing is due, so send nothing. The daily cap (P.pref.cap) limits the count shown.
+const frozen=!!(P.frz&&P.frz.s&&!P.frz.e&&now.getTime()<(()=>{const[y,m,d]=P.frz.w.split('-').map(Number);return Date.UTC(y,m-1,d+7)})());
+const cap=+((P.pref||{}).cap||0);
+let due=frozen?0:Object.values(P.items||{}).filter(r=>r&&r.d&&r.d<=now.getTime()).length;if(cap)due=Math.min(due,cap);
+if(mode==='decide'){const send=FORCE==='true'||(h>=hour&&!studied&&!frozen);console.log({date,localHour:h,hour,studied,due,send});out('send',send);out('date',date);process.exit(0)}
 const webpush=createRequire(process.cwd()+'/')('web-push');
 // Tolerate a pasted secret with spaces, line breaks, quotes or '=' padding.
 const vkey=(process.env.VAPID_PRIVATE_KEY||'').replace(/[\s"'=]/g,'').replace(/\+/g,'-').replace(/\//g,'_');

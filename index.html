@@ -111,6 +111,13 @@ section{margin-bottom:44px}
 .fb:empty{background:none}
 .fb .y{color:var(--ok);font-weight:600}.fb .n{color:var(--bad);font-weight:600}
 .fb .why{flex-basis:100%;color:var(--mute);font-size:15px}
+.fb .hook{flex-basis:100%;font-size:15px;line-height:1.45;padding:10px 12px;border-radius:12px;background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.25)}
+.fb .hook .row{margin-top:8px}.fb .hook input{flex:1;min-width:0;font:inherit;color:var(--ink);background:#111726;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;min-height:40px}
+.fl{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:14px;color:var(--mute)}.fl .fsel{width:100%}
+.btn.sm{padding:6px 12px;min-height:34px;font-size:14px}.cwl>div{align-items:center}
+.tab{position:relative}.sdot{position:absolute;top:6px;right:4px;width:8px;height:8px;border-radius:50%;background:#FBBF24;box-shadow:0 0 0 2px rgba(251,191,36,.25)}
+.warnbar{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);color:#FDE68A;font-size:14px;line-height:1.45}
+.wl .lch{color:#f5a623;font-size:12px;font-weight:600}
 .fb .ar{font-size:24px}
 .say{border:1px solid var(--line);padding:6px 14px;font-size:15px;background:var(--card)}
 .say:hover{border-color:var(--blue)}
@@ -173,7 +180,7 @@ h1 .of{font-size:.45em;font-weight:500;color:rgb(255 255 255/.75);letter-spacing
 .chart .line{fill:none;stroke:var(--blue);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .chart .pt circle{fill:var(--blue);stroke:var(--card);stroke-width:2;opacity:0}.chart .pt:hover circle,.chart .pt:last-child circle{opacity:1}
 .filters{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
-.filters input,.filters select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.filters input,.filters select,.fsel,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
 .filters input{flex:1 1 220px}textarea{width:100%;font-size:18px}
 .wlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px;max-height:560px;overflow:auto;padding:2px}
 .wl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
@@ -284,8 +291,9 @@ a{color:#FBBF24}
 .tile.hi{color:#0B0F19}
 .tbl>div,.rules details,.rev>div{border-top-color:rgba(255,255,255,.06)}
 .toast{background:#F8FAFC;color:#0A0E17}
-.filters input,.filters select,textarea,#tok{background:#111726!important;border:1px solid rgba(255,255,255,.1)!important;color:var(--ink)!important}
+.filters input,.filters select,.fsel,textarea,#tok{background:#111726!important;border:1px solid rgba(255,255,255,.1)!important;color:var(--ink)!important}
 .gap{color:var(--sun)}
+.gap.hl{letter-spacing:0;border-bottom:2px solid var(--sun);padding:0 2px}
 .ov{background:rgba(5,8,15,.7);z-index:60}
 .stats>button.stat,.stats>button.stat:first-child{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:10px 12px}
 @media(min-width:880px){.stats>button.stat{padding:10px 9px}}
@@ -384,686 +392,11 @@ html{overflow-x:clip}
 </head>
 <body>
 <div id="app"><div class="band"><div class="wrap"><h1>Harf <span class="ar">حرف</span></h1><p class="sub">Loading your Arabic trainer…</p></div></div></div>
+<script src="data.js"></script>
 <script>
 {
-const ZWJ='‍',FA='َ',KA='ِ',DA='ُ';
-// c glyph, n name, a Arabic name, s sound label, t consonant translit, h hint, j joins to next letter
-const L=[
-['ا','alif','أَلِف','ā','','Long "a" as in "father". Also holds a short vowel at the start of words.',0],
-['ب','bāʾ','بَاء','b','b','As in "bed". One dot below.',1],
-['ت','tāʾ','تَاء','t','t','As in "tea". Two dots above.',1],
-['ث','thāʾ','ثَاء','th','th','"th" as in "think". Three dots above.',1],
-['ن','nūn','نُون','n','n','As in "net". One dot above, deeper bowl than bāʾ.',1],
-['ي','yāʾ','يَاء','y / ī','y','"y" as in "yes", or long "ee". Two dots below.',1],
-['د','dāl','دَال','d','d','As in "door". Does not join to the next letter.',0],
-['ذ','dhāl','ذَال','dh','dh','"th" as in "this". Dāl with a dot. Does not join forward.',0],
-['ر','rāʾ','رَاء','r','r','A tapped or rolled r. Does not join forward.',0],
-['ز','zāy','زَاي','z','z','As in "zoo". Rāʾ with a dot. Does not join forward.',0],
-['و','wāw','وَاو','w / ū','w','"w" as in "wet", or long "oo". Does not join forward.',0],
-['م','mīm','مِيم','m','m','As in "man".',1],
-['ج','jīm','جِيم','j','j','As in "jam". Dot inside the bowl.',1],
-['ح','ḥāʾ','حَاء','ḥ','ḥ','A breathy "h" from the throat, like fogging a mirror. No dot.',1],
-['خ','khāʾ','خَاء','kh','kh','"ch" in Scottish "loch". Dot above.',1],
-['ل','lām','لَام','l','l','As in "lamp".',1],
-['س','sīn','سِين','s','s','As in "sun". Three teeth.',1],
-['ش','shīn','شِين','sh','sh','As in "ship". Sīn with three dots.',1],
-['ص','ṣād','صَاد','ṣ','ṣ','A heavy "s", said with the tongue low and back.',1],
-['ض','ḍād','ضَاد','ḍ','ḍ','A heavy "d". Arabic is called "the language of ḍād".',1],
-['ط','ṭāʾ','طَاء','ṭ','ṭ','A heavy "t".',1],
-['ظ','ẓāʾ','ظَاء','ẓ','ẓ','A heavy "th" as in "this". Ṭāʾ with a dot.',1],
-['ع','ʿayn','عَيْن','ʿ','ʿ','A squeeze in the throat with no English match. Listen and copy.',1],
-['غ','ghayn','غَيْن','gh','gh','A gargled r, like French "r". ʿAyn with a dot.',1],
-['ف','fāʾ','فَاء','f','f','As in "fan". One dot above.',1],
-['ق','qāf','قَاف','q','q','A "k" made far back in the throat. Two dots above.',1],
-['ك','kāf','كَاف','k','k','As in "kite".',1],
-['ه','hāʾ','هَاء','h','h','A light "h" as in "hat".',1]
-].map(([c,n,a,s,t,h,j])=>({c,n,a,s,t,h,j}));
-const ORDER='ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
-const FAM=['بتثني','جحخ','دذ','رز','سش','صض','طظ','عغ','فق','كل','هم'];
-// Sound-alikes: heavy (emphatic) vs light pairs and throat/back sounds English ears merge
-const SND=['سص','تط','دض','ذظ','هح','كق'];
-// Letters whose joined shapes change most, and the "teeth" letters that differ only by dots in the middle of a word
-const HARD='عغهك',MID='يبتثن';
-const FORMNOTE={'ع':'In the middle of a word ع closes into a small filled loop (ـعـ), and at the end it trails a tail (ـع).','غ':'Like ʿayn: in the middle it closes into a small filled loop with a dot on top (ـغـ).','ه':'Hāʾ changes most of all: initial هـ, medial ـهـ (like a figure-eight), final ـه.','ك':'Initial and medial kāf (كـ ـكـ) lose the little mark inside and the long base; it becomes a tall slanted stroke.','ي':'Initial and medial yāʾ (يـ ـيـ) shrink to a single tooth with two dots below.','ن':'Initial and medial nūn (نـ ـنـ) shrink to a single tooth with one dot above.'};
-const strip=w=>w.replace(/[\u064B-\u0652\u0670]/g,'');
-const ORD=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
-const SUN='تثدذرزسشصضطظلن';
-const byC=Object.fromEntries(L.map(l=>[l.c,l]));
-const SYL=[{k:'a',m:FA,x:'',d:'Fatha, a slash above, is a short "a".'},{k:'i',m:KA,x:'',d:'Kasra, a slash below, is a short "i".'},{k:'u',m:DA,x:'',d:'Damma, a little wāw above, is a short "u".'},{k:'ā',m:FA,x:'ا',d:'Fatha plus alif is a long "ā".'},{k:'ī',m:KA,x:'ي',d:'Kasra plus yāʾ is a long "ī".'},{k:'ū',m:DA,x:'و',d:'Damma plus wāw is a long "ū".'}];
-const VOW=[
-['بَ','Fatha','ba','A small slash above: short "a" as in "cat".'],
-['بِ','Kasra','bi','A slash below: short "i" as in "sit".'],
-['بُ','Damma','bu','A tiny wāw above: short "u" as in "put".'],
-['بْ','Sukun','b','A small circle: no vowel, the syllable closes, as in "ab".'],
-['بّ','Shadda','bb','A small "w" shape: say the consonant twice, as in "rabb".'],
-['بَا','Fatha + alif','bā','Long "aa" as in "father".'],
-['بِي','Kasra + yāʾ','bī','Long "ee" as in "bee".'],
-['بُو','Damma + wāw','bū','Long "oo" as in "boot".']];
-const W=[['بَاب','bāb','door'],['بَيْت','bayt','house'],['كِتَاب','kitāb','book'],['قَلَم','qalam','pen'],['وَلَد','walad','boy'],['بِنْت','bint','girl'],['رَجُل','rajul','man'],['شَمْس','shams','sun'],['قَمَر','qamar','moon'],['بَحْر','baḥr','sea'],['نُور','nūr','light'],['يَوْم','yawm','day'],['لَيْل','layl','night'],['خُبْز','khubz','bread'],['مِلْح','milḥ','salt'],['سُوق','sūq','market'],['دَرْس','dars','lesson'],['مُدَرِّس','mudarris','teacher'],['طَبِيب','ṭabīb','doctor'],['جَمِيل','jamīl','beautiful'],['كَبِير','kabīr','big'],['صَغِير','ṣaghīr','small'],['ذَهَب','dhahab','gold'],['ثَلْج','thalj','snow'],['ضَيْف','ḍayf','guest'],['ظُهْر','ẓuhr','noon'],['فِيل','fīl','elephant'],['زَيْت','zayt','oil (cooking)'],
-['عَالَم','ʿālam','world'],['شَعْب','shaʿb','people, nation'],['مَلِك','malik','king'],['وَزِير','wazīr','minister'],['جَيْش','jaysh','army'],['حَرْب','ḥarb','war'],['سِلْم','silm','peace'],['نَفْط','nafṭ','oil (crude)'],['حُكْم','ḥukm','rule, government'],['عَلَم','ʿalam','flag'],['شَرْق','sharq','east'],['غَرْب','gharb','west']];
-// Headline Arabic: [display, is a word, prompt, [right, wrong, wrong, wrong], explanation, text to speak]. Keep the order: progress is keyed by index.
-const X=[
-['ة',0,'What is this letter called?',['tāʾ marbūṭa','hāʾ','tāʾ','alif maqṣūra'],'Tāʾ marbūṭa sits only at the end of a word and says "a" (or "at" before another noun). Most feminine nouns end in it.','مَدْرَسَة'],
-['مَدْرَسَة',1,'How do you read this word?',['madrasa','madrasī','mudarris','madāris'],'madrasa, "school". The final ة is read "a".','مَدْرَسَة'],
-['جَامِعَة',1,'How do you read this word?',['jāmiʿa','jāmiʿ','jamīla','jumʿa'],'jāmiʿa, "university".','جَامِعَة'],
-['دَوْلَة',1,'How do you read this word?',['dawla','dalw','duwal','dāla'],'dawla, "state", as in a country.','دَوْلَة'],
-['حُكُومَة',1,'What does this word mean?',['government','judgement','wisdom','court'],'ḥukūma, "government". Same root as ḥukm, "rule".','حُكُومَة'],
-['سِيَاسَة',1,'What does this word mean?',['politics','travel','security','economy'],'siyāsa, "politics" or "policy".','سِيَاسَة'],
-['ى',0,'This letter only appears at the end of a word. What is it?',['alif maqṣūra, says ā','yāʾ, says ī','nūn, says n','tāʾ marbūṭa, says a'],'Alif maqṣūra looks like yāʾ without its dots and is read as a long "ā".','عَلَى'],
-['مُسْتَشْفَى',1,'How do you read this word?',['mustashfā','mustashfī','mashfā','istishfāʾ'],'mustashfā, "hospital". The final ى says "ā".','مُسْتَشْفَى'],
-['ء',0,'What sound does hamza make?',['a catch in the throat, as in "uh-oh"','a breathy h','the ʿayn squeeze','a long ā'],'Hamza is a glottal stop. It sits alone or on a seat: أ إ ؤ ئ.','سَمَاء'],
-['أَمْن',1,'How do you read this word?',['amn','imn','ʿamn','hamn'],'amn, "security". Hamza on alif with fatha says "a".','أَمْن'],
-['إِسْلَام',1,'How do you read this word?',['islām','aslām','salām','ʿālam'],'islām. Hamza under alif means the word starts with "i".','إِسْلَام'],
-['رَئِيس',1,'How do you read this word?',['raʾīs','rays','raʿīs','rāʾis'],'raʾīs, "president" or "head". The hamza sits on a dotless yāʾ seat.','رَئِيس'],
-['سُؤَال',1,'How do you read this word?',['suʾāl','sūl','saʾala','siwāl'],'suʾāl, "question". The hamza sits on a wāw seat.','سُؤَال'],
-['آ',0,'Alif with a madda on top. How is it read?',['ʾā, a long a after a catch','ū','an','al'],'Madda is hamza plus long ā, as in آخِر ākhir, "last".','آخِر'],
-['ال',0,'What does ال mean at the start of a word?',['the','and','in','a / an'],'al- is the definite article "the". It is written joined to the word.','الكِتَاب'],
-['الشَّمْس',1,'How do you read this?',['ash-shams','al-shams','as-shams','ish-shams'],'ش is a sun letter: the l of al- goes silent and the ش doubles (see the shadda).','الشَّمْس'],
-['القَمَر',1,'How do you read this?',['al-qamar','aq-qamar','il-qamar','al-qamr'],'ق is a moon letter: the l of al- is pronounced.','القَمَر'],
-['كِتَابٌ',1,'How do you read this?',['kitābun','kitābu','kitābin','kitāban'],'A doubled damma is tanween: "-un". Formal, and usually dropped in speech.','كِتَابٌ'],
-['شُكْرًا',1,'How do you read this?',['shukran','shukrā','shukru','shakara'],'A doubled fatha plus alif is tanween "-an". The alif is silent.','شُكْرًا'],
-['الأُمَم المُتَّحِدَة',1,'What is this?',['the United Nations','the Security Council','the Arab League','the European Union'],'al-umam al-muttaḥida, "the United Nations".','الأُمَم المُتَّحِدَة'],
-['مَجْلِس الأَمْن',1,'What is this?',['the Security Council','the United Nations','the Ministry of Defence','the national army'],'majlis al-amn, "the Security Council". majlis means council.','مَجْلِس الأَمْن'],
-['الجَامِعَة العَرَبِيَّة',1,'What is this?',['the Arab League','the Arab world','the Arabic language','an Arab university'],'al-jāmiʿa al-ʿarabiyya, "the Arab League". jāmiʿa also means university.','الجَامِعَة العَرَبِيَّة'],
-['اِنْتِخَابَات',1,'What does this word mean?',['elections','negotiations','protests','agreements'],'intikhābāt, "elections". ـَات is a common plural ending.','اِنْتِخَابَات']];
-// Roots: [root, core meaning, optional pattern or family note]. Checked entry by entry; keys are the vowelled words exactly as in W and X.
-const ROOTS={
-'كِتَاب':['ك-ت-ب','writing','Same root as maktab (office, desk) and kātib (writer).'],
-'دَرْس':['د-ر-س','studying'],
-'مُدَرِّس':['د-ر-س','studying','mu- at the start marks the person doing it: mudarris, "one who teaches".'],
-'طَبِيب':['ط-ب-ب','medicine, treating'],
-'وَلَد':['و-ل-د','giving birth'],
-'جَمِيل':['ج-م-ل','beauty'],
-'كَبِير':['ك-ب-ر','bigness','Same root as akbar, "bigger, greatest".'],
-'صَغِير':['ص-غ-ر','smallness'],
-'عَالَم':['ع-ل-م','knowing, marking','Same root as ʿilm (knowledge) and ʿalam (flag).'],
-'عَلَم':['ع-ل-م','knowing, marking','A flag is a "mark". Same root as ʿālam (world).'],
-'شَعْب':['ش-ع-ب','branching, people'],
-'مَلِك':['م-ل-ك','owning, ruling','Same root as mamlaka (kingdom).'],
-'وَزِير':['و-ز-ر','bearing a burden','Same root as wizāra (ministry).'],
-'جَيْش':['ج-ي-ش','army, mustering'],
-'حَرْب':['ح-ر-ب','war, fighting'],
-'سِلْم':['س-ل-م','peace, safety','Same root as salām (peace) and islām.'],
-'حُكْم':['ح-ك-م','judging, ruling','Same root as ḥukūma (government) and ḥākim (ruler).'],
-'شَرْق':['ش-ر-ق','sunrise','The east is where the sun rises: al-sharq al-awsaṭ is the Middle East.'],
-'غَرْب':['غ-ر-ب','sunset','The west is where the sun sets: al-maghrib, "the place of sunset", is Morocco.'],
-'مَدْرَسَة':['د-ر-س','studying','ma- marks a place: madrasa, "place of studying".'],
-'جَامِعَة':['ج-م-ع','gathering','Same root as jāmiʿ (mosque) and jumʿa (Friday, the day of gathering).'],
-'دَوْلَة':['د-و-ل','turning, alternating','Originally a turn in power, a dynasty.'],
-'حُكُومَة':['ح-ك-م','judging, ruling','Same root as ḥukm (rule) and ḥākim (ruler).'],
-'سِيَاسَة':['س-و-س','managing, governing','Same root as sāʾis, a groom who manages horses.'],
-'مُسْتَشْفَى':['ش-ف-ي','healing','musta- marks a place where something is sought: "where healing is sought".'],
-'أَمْن':['أ-م-ن','safety, trust','Same root as amīn (trustworthy) and īmān (faith).'],
-'إِسْلَام':['س-ل-م','peace, submission','Same root as salām and silm.'],
-'رَئِيس':['ر-أ-س','head','Same root as raʾs (head).'],
-'سُؤَال':['س-أ-ل','asking'],
-'شُكْرًا':['ش-ك-ر','thanking'],
-'اِنْتِخَابَات':['ن-خ-ب','choosing','intikhāb is a verbal noun (the iftiʿāl pattern); -āt makes it plural.'],
-'مَجْلِس الأَمْن':['ج-ل-س + أ-م-ن','sitting + safety','majlis: ma- marks a place, "a place of sitting", so a council.'],
-'الأُمَم المُتَّحِدَة':['أ-م-م + و-ح-د','nation + oneness','umam is the plural of umma (nation); muttaḥida means "united", from wāḥid (one).'],
-'الجَامِعَة العَرَبِيَّة':['ج-م-ع + ع-ر-ب','gathering + Arab','-iyya turns a noun into an adjective: ʿarabiyya, "Arab".']};
-// Single-root words used in the root quiz. Keep the order: progress is keyed by index.
-const RL=['كِتَاب','مُدَرِّس','طَبِيب','عَالَم','مَلِك','وَزِير','حَرْب','سِلْم','حُكْم','شَرْق','غَرْب','مَدْرَسَة','جَامِعَة','دَوْلَة','حُكُومَة','سِيَاسَة','مُسْتَشْفَى','أَمْن','إِسْلَام','رَئِيس','سُؤَال','اِنْتِخَابَات','شَعْب','جَيْش'];
-/* ---------- Stage 1 vocabulary (Kalima) ---------- */
-// [Arabic, transliteration, English, part of speech, gender, group]. pos: n noun, a adjective, p pronoun, d demonstrative, q question word, x particle or adverb. Keep the order: progress is keyed by index.
-const WPOS=['n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','a','a','a','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n','n'];
-const WG=['m','m','m','m','m','f','m','f','m','m','m','m','m','m','','','m','m','m','','','','m','m','m','m','m','m','m','m','m','m','m','f','','m','m','m','m','m'];
-const KW=[...W.map((w,i)=>[w[0],w[1],w[2],WPOS[i],WG[i],'From the alphabet trainer']),...[
-['Pronouns',[['أَنَا','anā','I','p'],['أَنْتَ','anta','you (to a man)','p'],['أَنْتِ','anti','you (to a woman)','p'],['هُوَ','huwa','he, it','p'],['هِيَ','hiya','she, it','p'],['نَحْنُ','naḥnu','we','p'],['هُمْ','hum','they','p']]],
-['This and that',[['هٰذَا','hādhā','this (masculine)','d'],['هٰذِهِ','hādhihi','this (feminine)','d'],['ذٰلِكَ','dhālika','that (masculine)','d'],['تِلْكَ','tilka','that (feminine)','d']]],
-['Question words',[['هَلْ','hal','yes/no question marker','q'],['مَا','mā','what','q'],['مَاذَا','mādhā','what (before a verb)','q'],['مَنْ','man','who','q'],['أَيْنَ','ayna','where','q'],['مَتَى','matā','when','q'],['كَيْفَ','kayfa','how','q'],['لِمَاذَا','limādhā','why','q'],['كَمْ','kam','how many, how much','q']]],
-['Little words',[['وَ','wa','and','x'],['فِي','fī','in','x'],['مِنْ','min','from','x'],['إِلَى','ilā','to','x'],['عَلَى','ʿalā','on','x'],['مَعَ','maʿa','with','x'],['لَا','lā','no, not','x'],['نَعَمْ','naʿam','yes','x'],['أَوْ','aw','or','x'],['لٰكِنْ','lākin','but','x'],['عَنْ','ʿan','about','x'],['بَعْدَ','baʿda','after','x']]],
-['People',[['أَب','ab','father','n','m'],['أُمّ','umm','mother','n','f'],['أَخ','akh','brother','n','m'],['أُخْت','ukht','sister','n','f'],['اِبْن','ibn','son','n','m'],['طَالِب','ṭālib','student (man)','n','m'],['طَالِبَة','ṭāliba','student (woman)','n','f'],['مُعَلِّم','muʿallim','teacher','n','m'],['صَدِيق','ṣadīq','friend','n','m'],['صَحَفِيّ','ṣaḥafī','journalist','n','m'],['اِمْرَأَة','imraʾa','woman','n','f'],['أُسْرَة','usra','family','n','f'],['نَاس','nās','people','n','']]],
-['Home and things',[['غُرْفَة','ghurfa','room','n','f'],['سَيَّارَة','sayyāra','car','n','f'],['مَاء','māʾ','water','n','m'],['قَهْوَة','qahwa','coffee','n','f'],['شَاي','shāy','tea','n','m'],['هَاتِف','hātif','phone','n','m'],['مِفْتَاح','miftāḥ','key','n','m'],['كُرْسِيّ','kursī','chair','n','m'],['طَاوِلَة','ṭāwila','table','n','f'],['نَافِذَة','nāfidha','window','n','f'],['سَرِير','sarīr','bed','n','m'],['صُورَة','ṣūra','picture','n','f'],['وَرَقَة','waraqa','sheet of paper','n','f'],['حَقِيبَة','ḥaqība','bag','n','f']]],
-['Places',[['مَدِينَة','madīna','city','n','f'],['بَلَد','balad','country','n','m'],['شَارِع','shāriʿ','street','n','m'],['مَكْتَب','maktab','office, desk','n','m'],['مَطْعَم','maṭʿam','restaurant','n','m'],['مَسْجِد','masjid','mosque','n','m'],['مَكْتَبَة','maktaba','library, bookshop','n','f'],['مَطَار','maṭār','airport','n','m'],['فُنْدُق','funduq','hotel','n','m'],['قَرْيَة','qarya','village','n','f']]],
-['Food and drink',[['طَعَام','ṭaʿām','food','n','m'],['لَحْم','laḥm','meat','n','m'],['دَجَاج','dajāj','chicken','n','m'],['أَرُزّ','aruzz','rice','n','m'],['حَلِيب','ḥalīb','milk','n','m'],['تُفَّاحَة','tuffāḥa','apple','n','f'],['سُكَّر','sukkar','sugar','n','m'],['بَيْض','bayḍ','eggs','n','m'],['فَاكِهَة','fākiha','fruit','n','f']]],
-['Time',[['وَقْت','waqt','time','n','m'],['سَاعَة','sāʿa','hour, clock','n','f'],['أُسْبُوع','usbūʿ','week','n','m'],['شَهْر','shahr','month','n','m'],['سَنَة','sana','year','n','f'],['غَدًا','ghadan','tomorrow','x'],['أَمْس','ams','yesterday','x'],['صَبَاح','ṣabāḥ','morning','n','m'],['مَسَاء','masāʾ','evening','n','m']]],
-['Describing words',[['طَوِيل','ṭawīl','long, tall','a'],['قَصِير','qaṣīr','short','a'],['جَدِيد','jadīd','new','a'],['قَدِيم','qadīm','old (things)','a'],['سَعِيد','saʿīd','happy','a'],['مَشْغُول','mashghūl','busy','a'],['حَارّ','ḥārr','hot','a'],['بَارِد','bārid','cold','a'],['سَهْل','sahl','easy','a'],['صَعْب','ṣaʿb','difficult','a'],['كَثِير','kathīr','many, a lot','a'],['قَلِيل','qalīl','few, a little','a'],['جَيِّد','jayyid','good','a'],['سَيِّئ','sayyiʾ','bad','a'],['قَرِيب','qarīb','near','a'],['بَعِيد','baʿīd','far','a'],['مُهِمّ','muhimm','important','a'],['عَرَبِيّ','ʿarabī','Arab, Arabic','a']]],
-['News words',[['خَبَر','khabar','news item','n','m'],['مُظَاهَرَة','muẓāhara','protest, demonstration','n','f'],['اِتِّفَاق','ittifāq','agreement','n','m'],['قَرَار','qarār','decision','n','m'],['اِقْتِصَاد','iqtiṣād','economy','n','m'],['بَرْلَمَان','barlamān','parliament','n','m'],['سَفِير','safīr','ambassador','n','m'],['حُدُود','ḥudūd','borders','n',''],['أَزْمَة','azma','crisis','n','f']]],
-['Everyday',[['عَمَل','ʿamal','work','n','m'],['لُغَة','lugha','language','n','f'],['اِسْم','ism','name','n','m'],['كَلِمَة','kalima','word','n','f'],['سَلَام','salām','peace, hello','n','m'],['جُمْلَة','jumla','sentence','n','f']]]
-].flatMap(([g,ws])=>ws.map(w=>[w[0],w[1],w[2],w[3],w[4]||'',g]))];
-/* ---------- Stage 2 vocabulary ---------- */
-// Appended after Stage 1, so Stage 1 indices never move. Entry: [Arabic, transliteration, English, pos, gender, group, extra].
-// extra for nouns: {pl, plt, ple, h (1 = people)}. For verbs (pos v): {pr present, prt, r root, sv stem vowel for Form I sound verbs, c:0 = skip in the conjugation drill}.
-const KW1N=KW.length;
-{const n=(a,t,e,g,pl,plt,ple,h)=>[a,t,e,'n',g,pl?{pl,plt,ple,h:h?1:0}:null],v=(a,t,e,pr,prt,r,sv,c)=>[a,t,'to '+e,'v','',{pr,prt,r,sv:sv||'',c:c===0?0:1}],aj=(a,t,e)=>[a,t,e,'a',''],x=(a,t,e,p)=>[a,t,e,p||'x',''];
-KW.push(...[
-['Verbs',[
-v('كَتَبَ','kataba','write','يَكْتُبُ','yaktubu','ك-ت-ب','u'),
-v('قَرَأَ','qaraʾa','read','يَقْرَأُ','yaqraʾu','ق-ر-أ','a',0),
-v('دَرَسَ','darasa','study','يَدْرُسُ','yadrusu','د-ر-س','u'),
-v('ذَهَبَ','dhahaba','go','يَذْهَبُ','yadhhabu','ذ-ه-ب','a'),
-v('خَرَجَ','kharaja','go out','يَخْرُجُ','yakhruju','خ-ر-ج','u'),
-v('دَخَلَ','dakhala','enter','يَدْخُلُ','yadkhulu','د-خ-ل','u'),
-v('جَلَسَ','jalasa','sit','يَجْلِسُ','yajlisu','ج-ل-س','i'),
-v('فَتَحَ','fataḥa','open','يَفْتَحُ','yaftaḥu','ف-ت-ح','a'),
-v('شَرِبَ','shariba','drink','يَشْرَبُ','yashrabu','ش-ر-ب','a'),
-v('أَكَلَ','akala','eat','يَأْكُلُ','yaʾkulu','أ-ك-ل','u',0),
-v('فَهِمَ','fahima','understand','يَفْهَمُ','yafhamu','ف-ه-م','a'),
-v('عَمِلَ','ʿamila','work','يَعْمَلُ','yaʿmalu','ع-م-ل','a'),
-v('سَمِعَ','samiʿa','hear','يَسْمَعُ','yasmaʿu','س-م-ع','a'),
-v('عَرَفَ','ʿarafa','know','يَعْرِفُ','yaʿrifu','ع-ر-ف','i'),
-v('رَجَعَ','rajaʿa','return','يَرْجِعُ','yarjiʿu','ر-ج-ع','i'),
-v('سَكَنَ','sakana','live (in a place)','يَسْكُنُ','yaskunu','س-ك-ن','u'),
-v('طَلَبَ','ṭalaba','ask for','يَطْلُبُ','yaṭlubu','ط-ل-ب','u'),
-v('لَعِبَ','laʿiba','play','يَلْعَبُ','yalʿabu','ل-ع-ب','a'),
-v('رَكِبَ','rakiba','ride','يَرْكَبُ','yarkabu','ر-ك-ب','a'),
-v('نَزَلَ','nazala','go down, get off','يَنْزِلُ','yanzilu','ن-ز-ل','i'),
-v('حَمَلَ','ḥamala','carry','يَحْمِلُ','yaḥmilu','ح-م-ل','i'),
-v('صَنَعَ','ṣanaʿa','make','يَصْنَعُ','yaṣnaʿu','ص-ن-ع','a'),
-v('غَسَلَ','ghasala','wash','يَغْسِلُ','yaghsilu','غ-س-ل','i'),
-v('حَضَرَ','ḥaḍara','attend','يَحْضُرُ','yaḥḍuru','ح-ض-ر','u'),
-v('نَشَرَ','nashara','publish','يَنْشُرُ','yanshuru','ن-ش-ر','u'),
-v('قَتَلَ','qatala','kill','يَقْتُلُ','yaqtulu','ق-ت-ل','u'),
-v('حَكَمَ','ḥakama','rule, judge','يَحْكُمُ','yaḥkumu','ح-ك-م','u'),
-v('نَجَحَ','najaḥa','succeed','يَنْجَحُ','yanjaḥu','ن-ج-ح','a'),
-v('سَأَلَ','saʾala','ask','يَسْأَلُ','yasʾalu','س-أ-ل','a'),
-v('بَحَثَ','baḥatha','look for','يَبْحَثُ','yabḥathu','ب-ح-ث','a'),
-v('شَكَرَ','shakara','thank','يَشْكُرُ','yashkuru','ش-ك-ر','u'),
-v('طَبَخَ','ṭabakha','cook','يَطْبُخُ','yaṭbukhu','ط-ب-خ','u'),
-v('رَفَضَ','rafaḍa','refuse, reject','يَرْفُضُ','yarfuḍu','ر-ف-ض','u'),
-v('قَبِلَ','qabila','accept','يَقْبَلُ','yaqbalu','ق-ب-ل','a'),
-v('وَصَلَ','waṣala','arrive','يَصِلُ','yaṣilu','و-ص-ل','i'),
-v('وَجَدَ','wajada','find','يَجِدُ','yajidu','و-ج-د','i'),
-v('أَخَذَ','akhadha','take','يَأْخُذُ','yaʾkhudhu','أ-خ-ذ','u',0),
-v('بَدَأَ','badaʾa','begin','يَبْدَأُ','yabdaʾu','ب-د-أ','a',0),
-v('قَالَ','qāla','say','يَقُولُ','yaqūlu','ق-و-ل'),
-v('كَانَ','kāna','be','يَكُونُ','yakūnu','ك-و-ن','',0),
-v('زَارَ','zāra','visit','يَزُورُ','yazūru','ز-و-ر'),
-v('نَامَ','nāma','sleep','يَنَامُ','yanāmu','ن-و-م'),
-v('فَازَ','fāza','win','يَفُوزُ','yafūzu','ف-و-ز'),
-v('مَشَى','mashā','walk','يَمْشِي','yamshī','م-ش-ي','',0),
-v('دَعَا','daʿā','invite, call for','يَدْعُو','yadʿū','د-ع-و','',0),
-v('دَرَّسَ','darrasa','teach','يُدَرِّسُ','yudarrisu','د-ر-س'),
-v('فَكَّرَ','fakkara','think','يُفَكِّرُ','yufakkiru','ف-ك-ر'),
-v('صَرَّحَ','ṣarraḥa','declare','يُصَرِّحُ','yuṣarriḥu','ص-ر-ح'),
-v('سَافَرَ','sāfara','travel','يُسَافِرُ','yusāfiru','س-ف-ر'),
-v('سَاعَدَ','sāʿada','help','يُسَاعِدُ','yusāʿidu','س-ع-د'),
-v('شَارَكَ','shāraka','take part','يُشَارِكُ','yushāriku','ش-ر-ك'),
-v('هَاجَمَ','hājama','attack','يُهَاجِمُ','yuhājimu','ه-ج-م'),
-v('غَادَرَ','ghādara','leave','يُغَادِرُ','yughādiru','غ-د-ر'),
-v('أَرْسَلَ','arsala','send','يُرْسِلُ','yursilu','ر-س-ل'),
-v('أَعْلَنَ','aʿlana','announce','يُعْلِنُ','yuʿlinu','ع-ل-ن'),
-v('أَرَادَ','arāda','want','يُرِيدُ','yurīdu','ر-و-د'),
-v('أَحَبَّ','aḥabba','love, like','يُحِبُّ','yuḥibbu','ح-ب-ب','',0),
-v('تَكَلَّمَ','takallama','speak','يَتَكَلَّمُ','yatakallamu','ك-ل-م'),
-v('تَعَلَّمَ','taʿallama','learn','يَتَعَلَّمُ','yataʿallamu','ع-ل-م'),
-v('اِنْتَظَرَ','intaẓara','wait for','يَنْتَظِرُ','yantaẓiru','ن-ظ-ر'),
-v('اِجْتَمَعَ','ijtamaʿa','meet','يَجْتَمِعُ','yajtamiʿu','ج-م-ع'),
-v('اِنْتَخَبَ','intakhaba','elect','يَنْتَخِبُ','yantakhibu','ن-خ-ب'),
-v('اِشْتَرَى','ishtarā','buy','يَشْتَرِي','yashtarī','ش-ر-ي','',0),
-v('اِسْتَخْدَمَ','istakhdama','use','يَسْتَخْدِمُ','yastakhdimu','خ-د-م')]],
-['Jobs and family',[
-n('مُوَظَّف','muwaẓẓaf','employee','m','مُوَظَّفُون','muwaẓẓafūn','employees',1),
-n('مُهَنْدِس','muhandis','engineer','m','مُهَنْدِسُون','muhandisūn','engineers',1),
-n('مُدِير','mudīr','manager, director','m','مُدِيرُون','mudīrūn','managers',1),
-n('كَاتِب','kātib','writer','m','كُتَّاب','kuttāb','writers',1),
-n('شَاعِر','shāʿir','poet','m','شُعَرَاء','shuʿarāʾ','poets',1),
-n('عَامِل','ʿāmil','worker','m','عُمَّال','ʿummāl','workers',1),
-n('فَلَّاح','fallāḥ','farmer','m','فَلَّاحُون','fallāḥūn','farmers',1),
-n('لَاعِب','lāʿib','player','m','لَاعِبُون','lāʿibūn','players',1),
-n('سَائِق','sāʾiq','driver','m','سَائِقُون','sāʾiqūn','drivers',1),
-n('تَاجِر','tājir','merchant, trader','m','تُجَّار','tujjār','merchants',1),
-n('مُتَرْجِم','mutarjim','translator','m','مُتَرْجِمُون','mutarjimūn','translators',1),
-n('خَبِير','khabīr','expert','m','خُبَرَاء','khubarāʾ','experts',1),
-n('جَار','jār','neighbour','m','جِيرَان','jīrān','neighbours',1),
-n('زَوْج','zawj','husband','m','أَزْوَاج','azwāj','husbands',1),
-n('زَوْجَة','zawja','wife','f','زَوْجَات','zawjāt','wives',1),
-n('طِفْل','ṭifl','child','m','أَطْفَال','aṭfāl','children',1),
-n('شَابّ','shābb','young man','m','شَبَاب','shabāb','young people',1),
-n('جَدّ','jadd','grandfather','m','أَجْدَاد','ajdād','grandfathers',1),
-n('جَدَّة','jadda','grandmother','f','جَدَّات','jaddāt','grandmothers',1),
-n('عَمّ','ʿamm','uncle (father’s brother)','m','أَعْمَام','aʿmām','uncles',1),
-n('مُوَاطِن','muwāṭin','citizen','m','مُوَاطِنُون','muwāṭinūn','citizens',1),
-n('جُنْدِيّ','jundī','soldier','m','جُنُود','junūd','soldiers',1)]],
-['Getting around',[
-n('مَطْبَخ','maṭbakh','kitchen','m','مَطَابِخ','maṭābikh','kitchens'),
-n('حَمَّام','ḥammām','bathroom','m','حَمَّامَات','ḥammāmāt','bathrooms'),
-n('شَقَّة','shaqqa','flat, apartment','f','شُقَق','shuqaq','flats'),
-n('جِدَار','jidār','wall','m','جُدْرَان','judrān','walls'),
-n('حَدِيقَة','ḥadīqa','garden, park','f','حَدَائِق','ḥadāʾiq','gardens'),
-n('طَرِيق','ṭarīq','road, way','','طُرُق','ṭuruq','roads'),
-n('جِسْر','jisr','bridge','m','جُسُور','jusūr','bridges'),
-n('مَحَطَّة','maḥaṭṭa','station','f','مَحَطَّات','maḥaṭṭāt','stations'),
-n('قِطَار','qiṭār','train','m','قِطَارَات','qiṭārāt','trains'),
-n('طَائِرَة','ṭāʾira','plane','f','طَائِرَات','ṭāʾirāt','planes'),
-n('سَفِينَة','safīna','ship','f','سُفُن','sufun','ships'),
-n('تَذْكِرَة','tadhkira','ticket','f','تَذَاكِر','tadhākir','tickets'),
-n('رِحْلَة','riḥla','trip, flight','f','رِحْلَات','riḥlāt','trips'),
-n('مَتْجَر','matjar','shop','m','مَتَاجِر','matājir','shops'),
-n('مَصْرِف','maṣrif','bank','m','مَصَارِف','maṣārif','banks'),
-n('مُسْتَشْفَى','mustashfā','hospital','m','مُسْتَشْفَيَات','mustashfayāt','hospitals'),
-n('مَدْرَسَة','madrasa','school','f','مَدَارِس','madāris','schools'),
-n('جَامِعَة','jāmiʿa','university','f','جَامِعَات','jāmiʿāt','universities'),
-n('مَلْعَب','malʿab','stadium, pitch','m','مَلَاعِب','malāʿib','stadiums'),
-n('مَتْحَف','matḥaf','museum','m','مَتَاحِف','matāḥif','museums'),
-n('مَيْدَان','maydān','square (in a city)','m','مَيَادِين','mayādīn','squares'),
-n('عَاصِمَة','ʿāṣima','capital city','f','عَوَاصِم','ʿawāṣim','capitals'),
-n('مِنْطَقَة','minṭaqa','region, area','f','مَنَاطِق','manāṭiq','regions'),
-n('قَمِيص','qamīṣ','shirt','m','قُمْصَان','qumṣān','shirts'),
-n('حِذَاء','ḥidhāʾ','shoe','m','أَحْذِيَة','aḥdhiya','shoes'),
-n('مَال','māl','money','m','أَمْوَال','amwāl','funds, assets')]],
-['Body and health',[
-n('رَأْس','raʾs','head','m','رُؤُوس','ruʾūs','heads'),
-n('عَيْن','ʿayn','eye','f','عُيُون','ʿuyūn','eyes'),
-n('أُذُن','udhun','ear','f','آذَان','ādhān','ears'),
-n('وَجْه','wajh','face','m','وُجُوه','wujūh','faces'),
-n('قَلْب','qalb','heart','m','قُلُوب','qulūb','hearts'),
-n('رِجْل','rijl','leg, foot','f','أَرْجُل','arjul','legs'),
-n('جِسْم','jism','body','m','أَجْسَام','ajsām','bodies'),
-n('مَرِيض','marīḍ','patient, sick person','m','مَرْضَى','marḍā','patients',1),
-n('مَرَض','maraḍ','illness','m','أَمْرَاض','amrāḍ','illnesses'),
-n('دَوَاء','dawāʾ','medicine','m','أَدْوِيَة','adwiya','medicines')]],
-['Study and work',[
-n('دَفْتَر','daftar','notebook','m','دَفَاتِر','dafātir','notebooks'),
-n('صَفّ','ṣaff','class, row','m','صُفُوف','ṣufūf','classes'),
-n('اِمْتِحَان','imtiḥān','exam','m','اِمْتِحَانَات','imtiḥānāt','exams'),
-n('سُؤَال','suʾāl','question','m','أَسْئِلَة','asʾila','questions'),
-n('جَوَاب','jawāb','answer','m','أَجْوِبَة','ajwiba','answers'),
-n('وَاجِب','wājib','duty, homework','m','وَاجِبَات','wājibāt','duties'),
-n('مَقَال','maqāl','article','m','مَقَالَات','maqālāt','articles'),
-n('جَرِيدَة','jarīda','newspaper','f','جَرَائِد','jarāʾid','newspapers'),
-n('مَجَلَّة','majalla','magazine','f','مَجَلَّات','majallāt','magazines'),
-n('رِسَالَة','risāla','letter, message','f','رَسَائِل','rasāʾil','letters'),
-n('شَرِكَة','sharika','company','f','شَرِكَات','sharikāt','companies'),
-n('مَشْرُوع','mashrūʿ','project','m','مَشَارِيع','mashārīʿ','projects'),
-n('اِجْتِمَاع','ijtimāʿ','meeting','m','اِجْتِمَاعَات','ijtimāʿāt','meetings'),
-n('عِلْم','ʿilm','science, knowledge','m','عُلُوم','ʿulūm','sciences'),
-n('تَارِيخ','tārīkh','history, date','m','تَوَارِيخ','tawārīkh','dates'),
-n('فِكْرَة','fikra','idea','f','أَفْكَار','afkār','ideas'),
-n('مُشْكِلَة','mushkila','problem','f','مَشَاكِل','mashākil','problems'),
-n('حَاسُوب','ḥāsūb','computer','m','حَوَاسِيب','ḥawāsīb','computers')]],
-['Nature',[
-n('سَمَاء','samāʾ','sky','f','سَمَاوَات','samāwāt','skies'),
-n('جَبَل','jabal','mountain','m','جِبَال','jibāl','mountains'),
-n('نَهْر','nahr','river','m','أَنْهَار','anhār','rivers'),
-n('شَجَرَة','shajara','tree','f','أَشْجَار','ashjār','trees'),
-n('وَرْدَة','warda','rose, flower','f','وُرُود','wurūd','roses'),
-n('مَطَر','maṭar','rain','m','أَمْطَار','amṭār','rains'),
-n('رِيح','rīḥ','wind','f','رِيَاح','riyāḥ','winds'),
-n('نَجْم','najm','star','m','نُجُوم','nujūm','stars')]],
-['More time words',[
-n('دَقِيقَة','daqīqa','minute','f','دَقَائِق','daqāʾiq','minutes'),
-n('عَام','ʿām','year','m','أَعْوَام','aʿwām','years'),
-n('قَرْن','qarn','century','m','قُرُون','qurūn','centuries'),
-n('مَوْعِد','mawʿid','appointment','m','مَوَاعِيد','mawāʿīd','appointments'),
-n('عُطْلَة','ʿuṭla','holiday','f','عُطَل','ʿuṭal','holidays'),
-x('دَائِمًا','dāʾiman','always'),x('أَحْيَانًا','aḥyānan','sometimes'),x('الْآن','al-ān','now')]],
-['More describing words',[
-aj('حَزِين','ḥazīn','sad'),aj('غَنِيّ','ghanī','rich'),aj('فَقِير','faqīr','poor'),aj('قَوِيّ','qawī','strong'),aj('ضَعِيف','ḍaʿīf','weak'),
-aj('سَرِيع','sarīʿ','fast'),aj('بَطِيء','baṭīʾ','slow'),aj('نَظِيف','naẓīf','clean'),aj('وَسِخ','wasikh','dirty'),aj('مَفْتُوح','maftūḥ','open'),
-aj('مُغْلَق','mughlaq','closed'),aj('رَخِيص','rakhīṣ','cheap'),aj('جَائِع','jāʾiʿ','hungry'),aj('ذَكِيّ','dhakī','clever'),aj('مَشْهُور','mashhūr','famous'),
-aj('مُمْكِن','mumkin','possible'),aj('صَحِيح','ṣaḥīḥ','correct, true'),aj('أَوَّل','awwal','first'),aj('أَخِير','akhīr','last'),aj('كَامِل','kāmil','complete'),
-aj('دَوْلِيّ','dawlī','international'),aj('عَسْكَرِيّ','ʿaskarī','military'),aj('سِيَاسِيّ','siyāsī','political'),aj('اِقْتِصَادِيّ','iqtiṣādī','economic'),
-aj('رَسْمِيّ','rasmī','official'),aj('مَحَلِّيّ','maḥallī','local'),aj('عَامّ','ʿāmm','public, general')]],
-['More little words',[
-x('تَحْتَ','taḥta','under'),x('فَوْقَ','fawqa','above'),x('أَمَامَ','amāma','in front of'),x('خَلْفَ','khalfa','behind'),x('بَيْنَ','bayna','between'),
-x('عِنْدَ','ʿinda','at, with (to have)'),x('قَبْلَ','qabla','before'),x('حَوْلَ','ḥawla','around, about'),x('ضِدَّ','ḍidda','against'),x('خِلَالَ','khilāla','during'),
-x('لِأَنَّ','li-anna','because'),x('إِذَا','idhā','if'),x('أَيْضًا','ayḍan','also'),x('جِدًّا','jiddan','very'),x('كُلّ','kull','every, all'),
-x('بَعْض','baʿḍ','some'),x('فَقَط','faqaṭ','only'),x('هُنَا','hunā','here'),x('هُنَاكَ','hunāka','there'),
-x('أَنْتُمْ','antum','you (plural)','p'),x('هُنَّ','hunna','they (women)','p')]],
-['Politics and conflict',[
-n('دَوْلَة','dawla','state, country','f','دُوَل','duwal','states'),
-n('حُكُومَة','ḥukūma','government','f','حُكُومَات','ḥukūmāt','governments'),
-n('رَئِيس','raʾīs','president, head','m','رُؤَسَاء','ruʾasāʾ','presidents',1),
-n('وِزَارَة','wizāra','ministry','f','وِزَارَات','wizārāt','ministries'),
-n('سِيَاسَة','siyāsa','politics, policy','f','سِيَاسَات','siyāsāt','policies'),
-n('حِزْب','ḥizb','party (political)','m','أَحْزَاب','aḥzāb','parties'),
-n('اِنْتِخَاب','intikhāb','election','m','اِنْتِخَابَات','intikhābāt','elections'),
-n('صَوْت','ṣawt','vote, voice','m','أَصْوَات','aṣwāt','votes'),
-n('مَجْلِس','majlis','council','m','مَجَالِس','majālis','councils'),
-n('دُسْتُور','dustūr','constitution','m','دَسَاتِير','dasātīr','constitutions'),
-n('قَانُون','qānūn','law','m','قَوَانِين','qawānīn','laws'),
-n('مَحْكَمَة','maḥkama','court','f','مَحَاكِم','maḥākim','courts'),
-n('حَقّ','ḥaqq','right','m','حُقُوق','ḥuqūq','rights'),
-n('حُرِّيَّة','ḥurriyya','freedom','f','حُرِّيَّات','ḥurriyyāt','freedoms'),
-n('أَمِير','amīr','prince, emir','m','أُمَرَاء','umarāʾ','princes',1),
-n('مَمْلَكَة','mamlaka','kingdom','f','مَمَالِك','mamālik','kingdoms'),
-n('جُمْهُورِيَّة','jumhūriyya','republic','f','جُمْهُورِيَّات','jumhūriyyāt','republics'),
-n('مَسْؤُول','masʾūl','official','m','مَسْؤُولُون','masʾūlūn','officials',1),
-n('مُتَحَدِّث','mutaḥaddith','spokesman','m','مُتَحَدِّثُون','mutaḥaddithūn','spokesmen',1),
-n('مُرَاسِل','murāsil','correspondent','m','مُرَاسِلُون','murāsilūn','correspondents',1),
-n('نَائِب','nāʾib','deputy, MP','m','نُوَّاب','nuwwāb','deputies, MPs',1),
-n('مُرَشَّح','murashshaḥ','candidate','m','مُرَشَّحُون','murashshaḥūn','candidates',1),
-n('زَعِيم','zaʿīm','leader','m','زُعَمَاء','zuʿamāʾ','leaders',1),
-n('قَائِد','qāʾid','commander, leader','m','قَادَة','qāda','commanders',1),
-n('مُؤْتَمَر','muʾtamar','conference','m','مُؤْتَمَرَات','muʾtamarāt','conferences'),
-n('زِيَارَة','ziyāra','visit','f','زِيَارَات','ziyārāt','visits'),
-n('تَقْرِير','taqrīr','report','m','تَقَارِير','taqārīr','reports'),
-n('بَيَان','bayān','statement','m','بَيَانَات','bayānāt','statements'),
-n('تَصْرِيح','taṣrīḥ','declaration, remark','m','تَصْرِيحَات','taṣrīḥāt','remarks'),
-n('عَلَاقَة','ʿalāqa','relation','f','عَلَاقَات','ʿalāqāt','relations'),
-n('مُعَاهَدَة','muʿāhada','treaty','f','مُعَاهَدَات','muʿāhadāt','treaties'),
-n('مُفَاوَضَات','mufāwaḍāt','negotiations',''),
-n('ثَوْرَة','thawra','revolution','f','ثَوْرَات','thawrāt','revolutions'),
-n('اِحْتِجَاج','iḥtijāj','protest','m','اِحْتِجَاجَات','iḥtijājāt','protests'),
-n('أَمْن','amn','security','m'),
-n('قُوَّة','quwwa','force, power','f','قُوَّات','quwwāt','forces'),
-n('سِلَاح','silāḥ','weapon','m','أَسْلِحَة','asliḥa','weapons'),
-n('هَجْمَة','hajma','attack','f','هَجَمَات','hajamāt','attacks'),
-n('مَعْرَكَة','maʿraka','battle','f','مَعَارِك','maʿārik','battles'),
-n('هُدْنَة','hudna','truce','f','هُدَن','hudan','truces'),
-n('قَتِيل','qatīl','person killed','m','قَتْلَى','qatlā','dead (people killed)',1),
-n('جَرِيح','jarīḥ','injured person','m','جَرْحَى','jarḥā','injured people',1),
-n('ضَحِيَّة','ḍaḥiyya','victim','f','ضَحَايَا','ḍaḥāyā','victims',1),
-n('أَسِير','asīr','prisoner (of war)','m','أَسْرَى','asrā','prisoners',1),
-n('سِجْن','sijn','prison','m','سُجُون','sujūn','prisons'),
-n('لَاجِئ','lājiʾ','refugee','m','لَاجِئُون','lājiʾūn','refugees',1),
-n('مُخَيَّم','mukhayyam','camp','m','مُخَيَّمَات','mukhayyamāt','camps'),
-n('اِحْتِلَال','iḥtilāl','occupation','m'),
-n('اِسْتِقْلَال','istiqlāl','independence','m'),
-n('إِرْهَاب','irhāb','terrorism','m'),
-n('مُعَارَضَة','muʿāraḍa','opposition','f'),
-n('أَغْلَبِيَّة','aghlabiyya','majority','f'),
-n('اِسْتِفْتَاء','istiftāʾ','referendum','m','اِسْتِفْتَاءَات','istiftāʾāt','referendums')]],
-['Economy and society',[
-n('سِعْر','siʿr','price','m','أَسْعَار','asʿār','prices'),
-n('غَاز','ghāz','gas','m','غَازَات','ghāzāt','gases'),
-n('تِجَارَة','tijāra','trade','f'),
-n('مِيزَانِيَّة','mīzāniyya','budget','f','مِيزَانِيَّات','mīzāniyyāt','budgets'),
-n('ضَرِيبَة','ḍarība','tax','f','ضَرَائِب','ḍarāʾib','taxes'),
-n('بِطَالَة','biṭāla','unemployment','f'),
-n('تَضَخُّم','taḍakhkhum','inflation','m'),
-n('اِسْتِثْمَار','istithmār','investment','m','اِسْتِثْمَارَات','istithmārāt','investments'),
-n('دَيْن','dayn','debt','m','دُيُون','duyūn','debts'),
-n('عُقُوبَة','ʿuqūba','sanction, penalty','f','عُقُوبَات','ʿuqūbāt','sanctions'),
-n('مُسَاعَدَة','musāʿada','aid, help','f','مُسَاعَدَات','musāʿadāt','aid (supplies)'),
-n('مُجْتَمَع','mujtamaʿ','society','m','مُجْتَمَعَات','mujtamaʿāt','societies'),
-n('إِعْلَام','iʿlām','media','m'),
-n('صَحِيفَة','ṣaḥīfa','newspaper','f','صُحُف','ṣuḥuf','newspapers'),
-n('رَأْي','raʾy','opinion','m','آرَاء','ārāʾ','opinions'),
-n('مَنْصِب','manṣib','post, position','m','مَنَاصِب','manāṣib','posts')]]
-].flatMap(([g,ws])=>ws.map(w=>[w[0],w[1],w[2],w[3],w[4]||'',g,w[5]||null])))}
-/* ---------- Frequency additions (Dec 2026) ---------- */
-// Appended so no earlier index moves. These are the high-frequency words the thematic lists missed: function words first, then the commonest news verbs, nouns and adjectives. Where each word is learned is set by KORD below, not by its position here.
-const KWFN=KW.length;
-{const n=(a,t,e,g,pl,plt,ple,h)=>[a,t,e,'n',g,pl?{pl,plt,ple,h:h?1:0}:null],v=(a,t,e,pr,prt,r,sv,c)=>[a,t,'to '+e,'v','',{pr,prt,r,sv:sv||'',c:c===0?0:1}],aj=(a,t,e)=>[a,t,e,'a',''],x=(a,t,e,p)=>[a,t,e,p||'x',''];
-KW.push(...[
-['Core little words',[
-x('الَّذِي','alladhī','who, which (masculine)','p'),x('الَّتِي','allatī','who, which (feminine)','p'),x('الَّذِينَ','alladhīna','who (plural)','p'),
-x('هُمَا','humā','they two','p'),x('هٰؤُلَاءِ','hāʾulāʾi','these (people)','d'),x('أُولٰئِكَ','ulāʾika','those (people)','d'),
-x('أَنْ','an','to, that (before a verb)'),x('أَنَّ','anna','that (before a noun or pronoun)'),x('إِنَّ','inna','indeed; that (after qāla)'),
-x('ثُمَّ','thumma','then'),x('فَـ','fa-','so, and then'),x('حَتَّى','ḥattā','until, even'),x('كَمَا','kamā','as, just as'),x('حَيْثُ','ḥaythu','where, since'),
-x('بَلْ','bal','but rather'),x('أَمَّا','ammā','as for'),x('إِلَّا','illā','except'),x('لَوْ','law','if (it were so)'),x('عِنْدَمَا','ʿindamā','when (not a question)'),
-x('بَيْنَمَا','baynamā','while, whereas'),x('لِذٰلِكَ','li-dhālika','so, therefore'),x('حَسَبَ','ḥasaba','according to'),
-x('لَمْ','lam','did not'),x('لَنْ','lan','will not'),x('لَيْسَ','laysa','is not'),x('قَدْ','qad','has (already); may'),x('لَقَدْ','laqad','has indeed'),
-x('سَوْفَ','sawfa','will'),x('سَـ','sa-','will (joined to a verb)'),x('غَيْر','ghayr','other than, non-, un-'),
-x('بِـ','bi-','with, by, in'),x('لِـ','li-','for, to'),x('كَـ','ka-','like, as'),x('مُنْذُ','mundhu','since, ago'),x('نَحْوَ','naḥwa','towards; about (a number)'),
-x('دُونَ','dūna','without'),x('عَبْرَ','ʿabra','across, via'),x('لَدَى','ladā','at, with (formal)'),x('ضِمْنَ','ḍimna','within, among'),x('مِثْل','mithl','like, such as'),
-x('أَثْنَاءَ','athnāʾa','during'),x('رَغْمَ','raghma','despite'),x('بِسَبَبِ','bi-sababi','because of'),x('خَارِجَ','khārija','outside'),x('دَاخِلَ','dākhila','inside'),
-x('جَمِيع','jamīʿ','all'),x('عِدَّة','ʿidda','several'),x('أَيّ','ayy','any, which'),x('نَفْس','nafs','same; self'),x('مُعْظَم','muʿẓam','most'),
-x('أَكْثَر','akthar','more, most'),x('أَكْبَر','akbar','bigger, biggest'),x('آخَر','ākhar','other, another (fem. أُخْرَى)'),x('حَوَالَيْ','ḥawālay','about, roughly'),
-x('كَذٰلِكَ','kadhālika','also, likewise'),x('حَالِيًّا','ḥāliyyan','currently'),x('مُؤَخَّرًا','muʾakhkharan','recently'),x('الْيَوْمَ','al-yawma','today'),
-x('الْمَاضِي','al-māḍī','last, past (the past …)'),x('يُمْكِنُ','yumkinu','it is possible, can'),x('يَجِبُ','yajibu','must, it is necessary')]],
-['Common verbs',[
-v('أَكَّدَ','akkada','confirm, stress','يُؤَكِّدُ','yuʾakkidu','أ-ك-د','',0),
-v('أَشَارَ','ashāra','point out','يُشِيرُ','yushīru','ش-و-ر'),
-v('أَضَافَ','aḍāfa','add','يُضِيفُ','yuḍīfu','ض-ي-ف'),
-v('أَصْبَحَ','aṣbaḥa','become','يُصْبِحُ','yuṣbiḥu','ص-ب-ح'),
-v('جَاءَ','jāʾa','come','يَجِيءُ','yajīʾu','ج-ي-ء','',0),
-v('قَامَ','qāma','stand up; carry out (with bi-)','يَقُومُ','yaqūmu','ق-و-م'),
-v('تَمَّ','tamma','be done, take place','يَتِمُّ','yatimmu','ت-م-م','',0),
-v('عَادَ','ʿāda','return, go back','يَعُودُ','yaʿūdu','ع-و-د'),
-v('رَأَى','raʾā','see','يَرَى','yarā','ر-أ-ي','',0),
-v('أَعْطَى','aʿṭā','give','يُعْطِي','yuʿṭī','ع-ط-و','',0),
-v('أَوْضَحَ','awḍaḥa','explain, clarify','يُوضِحُ','yūḍiḥu','و-ض-ح','',0),
-v('اِعْتَبَرَ','iʿtabara','consider','يَعْتَبِرُ','yaʿtabiru','ع-ب-ر'),
-v('شَهِدَ','shahida','witness','يَشْهَدُ','yashhadu','ش-ه-د','a'),
-v('بَلَغَ','balagha','reach, amount to','يَبْلُغُ','yablughu','ب-ل-غ','u'),
-v('تَحَدَّثَ','taḥaddatha','speak, talk','يَتَحَدَّثُ','yataḥaddathu','ح-د-ث'),
-v('حَصَلَ','ḥaṣala','get, obtain (with ʿalā)','يَحْصُلُ','yaḥṣulu','ح-ص-ل','u'),
-v('ذَكَرَ','dhakara','mention','يَذْكُرُ','yadhkuru','ذ-ك-ر','u'),
-v('قَدَّمَ','qaddama','present, offer','يُقَدِّمُ','yuqaddimu','ق-د-م'),
-v('وَقَّعَ','waqqaʿa','sign','يُوَقِّعُ','yuwaqqiʿu','و-ق-ع'),
-v('وَقَعَ','waqaʿa','happen, fall','يَقَعُ','yaqaʿu','و-ق-ع','',0),
-v('اِسْتَمَرَّ','istamarra','continue','يَسْتَمِرُّ','yastamirru','م-ر-ر','',0),
-v('أَطْلَقَ','aṭlaqa','launch, release','يُطْلِقُ','yuṭliqu','ط-ل-ق'),
-v('رَفَعَ','rafaʿa','raise, lift','يَرْفَعُ','yarfaʿu','ر-ف-ع','a'),
-v('دَعَمَ','daʿama','support','يَدْعَمُ','yadʿamu','د-ع-م','a'),
-v('كَشَفَ','kashafa','reveal, uncover','يَكْشِفُ','yakshifu','ك-ش-ف','i'),
-v('اِتَّفَقَ','ittafaqa','agree','يَتَّفِقُ','yattafiqu','و-ف-ق','',0),
-v('تَوَقَّعَ','tawaqqaʿa','expect','يَتَوَقَّعُ','yatawaqqaʿu','و-ق-ع'),
-v('جَعَلَ','jaʿala','make, cause','يَجْعَلُ','yajʿalu','ج-ع-ل','a'),
-v('اِسْتَطَاعَ','istaṭāʿa','be able to','يَسْتَطِيعُ','yastaṭīʿu','ط-و-ع'),
-v('تَرَكَ','taraka','leave (something)','يَتْرُكُ','yatruku','ت-ر-ك','u'),
-v('حَاوَلَ','ḥāwala','try','يُحَاوِلُ','yuḥāwilu','ح-و-ل'),
-v('قَرَّرَ','qarrara','decide','يُقَرِّرُ','yuqarriru','ق-ر-ر','',0),
-v('حَقَّقَ','ḥaqqaqa','achieve; investigate','يُحَقِّقُ','yuḥaqqiqu','ح-ق-ق','',0),
-v('اِرْتَفَعَ','irtafaʿa','rise','يَرْتَفِعُ','yartafiʿu','ر-ف-ع'),
-v('طَالَبَ','ṭālaba','demand','يُطَالِبُ','yuṭālibu','ط-ل-ب'),
-v('اِسْتَقْبَلَ','istaqbala','receive (a visitor)','يَسْتَقْبِلُ','yastaqbilu','ق-ب-ل'),
-v('تَعَرَّضَ','taʿarraḍa','be exposed to, suffer','يَتَعَرَّضُ','yataʿarraḍu','ع-ر-ض'),
-v('مَنَعَ','manaʿa','prevent, ban','يَمْنَعُ','yamnaʿu','م-ن-ع','a'),
-v('سَمَحَ','samaḥa','allow','يَسْمَحُ','yasmaḥu','س-م-ح','a'),
-v('أَجْرَى','ajrā','hold, carry out (talks, tests)','يُجْرِي','yujrī','ج-ر-ي','',0)]],
-['Common nouns',[
-n('نِسْبَة','nisba','rate, percentage','f','نِسَب','nisab','rates'),
-n('مِلْيُون','milyūn','million','m','مَلَايِين','malāyīn','millions'),
-n('مِلْيَار','milyār','billion','m','مِلْيَارَات','milyārāt','billions'),
-n('أَلْف','alf','thousand','m','آلَاف','ālāf','thousands'),
-n('مِئَة','miʾa','hundred','f','مِئَات','miʾāt','hundreds'),
-n('دُولَار','dūlār','dollar','m','دُولَارَات','dūlārāt','dollars'),
-n('عَدَد','ʿadad','number','m','أَعْدَاد','aʿdād','numbers'),
-n('رَقْم','raqm','figure, number','m','أَرْقَام','arqām','figures'),
-n('شَكْل','shakl','shape, form','m','أَشْكَال','ashkāl','shapes'),
-n('مَجْمُوعَة','majmūʿa','group','f','مَجْمُوعَات','majmūʿāt','groups'),
-n('مُسْتَوَى','mustawā','level','m','مُسْتَوَيَات','mustawayāt','levels'),
-n('قِطَاع','qiṭāʿ','sector; strip (Gaza)','m','قِطَاعَات','qiṭāʿāt','sectors'),
-n('خِدْمَة','khidma','service','f','خَدَمَات','khadamāt','services'),
-n('مَرْكَز','markaz','centre','m','مَرَاكِز','marākiz','centres'),
-n('سَبَب','sabab','reason, cause','m','أَسْبَاب','asbāb','reasons'),
-n('نِظَام','niẓām','system, regime','m','أَنْظِمَة','anẓima','systems'),
-n('أَمْر','amr','matter; order','m','أُمُور','umūr','matters'),
-n('إِدَارَة','idāra','administration','f','إِدَارَات','idārāt','administrations'),
-n('اِتِّحَاد','ittiḥād','union','m','اِتِّحَادَات','ittiḥādāt','unions'),
-n('هَدَف','hadaf','goal, target','m','أَهْدَاف','ahdāf','goals'),
-n('فَرِيق','farīq','team','m','فِرَق','firaq','teams'),
-n('دَعْم','daʿm','support','m'),
-n('هَيْئَة','hayʾa','authority, body','f','هَيْئَات','hayʾāt','authorities'),
-n('دِرَاسَة','dirāsa','study','f','دِرَاسَات','dirāsāt','studies'),
-n('طَاقَة','ṭāqa','energy','f','طَاقَات','ṭāqāt','energies'),
-n('نِهَايَة','nihāya','end','f','نِهَايَات','nihāyāt','ends'),
-n('عَمَلِيَّة','ʿamaliyya','operation, process','f','عَمَلِيَّات','ʿamaliyyāt','operations'),
-n('دَوْر','dawr','role','m','أَدْوَار','adwār','roles'),
-n('تَنْمِيَة','tanmiya','development','f'),
-n('مَرَّة','marra','time (one occasion)','f','مَرَّات','marrāt','times'),
-n('فَتْرَة','fatra','period','f','فَتَرَات','fatarāt','periods'),
-n('مَجَال','majāl','field, area','m','مَجَالَات','majālāt','fields'),
-n('اِرْتِفَاع','irtifāʿ','rise','m'),
-n('نُمُوّ','numuww','growth','m'),
-n('جَانِب','jānib','side','m','جَوَانِب','jawānib','sides'),
-n('وَضْع','waḍʿ','situation','m','أَوْضَاع','awḍāʿ','situations'),
-n('مَعْلُومَة','maʿlūma','piece of information','f','مَعْلُومَات','maʿlūmāt','information'),
-n('إِنْتَاج','intāj','production','m'),
-n('تَعَاوُن','taʿāwun','cooperation','m'),
-n('حَالَة','ḥāla','case, condition','f','حَالَات','ḥālāt','cases'),
-n('حَرَكَة','ḥaraka','movement','f','حَرَكَات','ḥarakāt','movements'),
-n('نَتِيجَة','natīja','result','f','نَتَائِج','natāʾij','results'),
-n('مَرْحَلَة','marḥala','stage, phase','f','مَرَاحِل','marāḥil','stages'),
-n('جِهَة','jiha','side, party','f','جِهَات','jihāt','parties'),
-n('مُؤَسَّسَة','muʾassasa','institution','f','مُؤَسَّسَات','muʾassasāt','institutions'),
-n('حَيَاة','ḥayāt','life','f'),
-n('قَضِيَّة','qaḍiyya','issue, case','f','قَضَايَا','qaḍāyā','issues'),
-n('مَصْدَر','maṣdar','source','m','مَصَادِر','maṣādir','sources'),
-n('أَرْض','arḍ','land, earth','f','أَرَاضٍ','arāḍin','lands'),
-n('شَخْص','shakhṣ','person','m','أَشْخَاص','ashkhāṣ','people, persons',1),
-n('مُنَظَّمَة','munaẓẓama','organisation','f','مُنَظَّمَات','munaẓẓamāt','organisations'),
-n('لَجْنَة','lajna','committee','f','لِجَان','lijān','committees'),
-n('جَمْعِيَّة','jamʿiyya','association; assembly','f','جَمْعِيَّات','jamʿiyyāt','associations'),
-n('شَيْء','shayʾ','thing','m','أَشْيَاء','ashyāʾ','things'),
-n('دِفَاع','difāʿ','defence','m'),
-n('صِحَّة','ṣiḥḥa','health','f'),
-n('حِمَايَة','ḥimāya','protection','f'),
-n('شُرْطَة','shurṭa','police','f'),
-n('حَدَث','ḥadath','event','m','أَحْدَاث','aḥdāth','events'),
-n('خُطَّة','khuṭṭa','plan','f','خُطَط','khuṭaṭ','plans'),
-n('بَرْنَامَج','barnāmaj','programme','m','بَرَامِج','barāmij','programmes'),
-n('مُبَارَاة','mubārāh','match (sport)','f','مُبَارَيَات','mubārayāt','matches'),
-n('مُدَّة','mudda','length of time','f','مُدَد','mudad','periods'),
-n('حَمْلَة','ḥamla','campaign','f','حَمَلَات','ḥamalāt','campaigns'),
-n('نُقْطَة','nuqṭa','point','f','نِقَاط','niqāṭ','points'),
-n('سُلْطَة','sulṭa','authority, power','f','سُلُطَات','suluṭāt','authorities'),
-n('مَوْقِف','mawqif','position, stance','m','مَوَاقِف','mawāqif','positions'),
-n('مَوْقِع','mawqiʿ','site, location','m','مَوَاقِع','mawāqiʿ','sites'),
-n('وَسَط','wasaṭ','middle, centre','m'),
-n('شَمَال','shamāl','north','m'),
-n('جَنُوب','janūb','south','m'),
-n('اِتِّصَال','ittiṣāl','contact, call','m','اِتِّصَالَات','ittiṣālāt','communications'),
-n('مُوَاجَهَة','muwājaha','confrontation','f','مُوَاجَهَات','muwājahāt','clashes'),
-n('قِمَّة','qimma','summit','f','قِمَم','qimam','summits'),
-n('مُسْتَقْبَل','mustaqbal','future','m'),
-n('حَقِيقَة','ḥaqīqa','truth, fact','f','حَقَائِق','ḥaqāʾiq','facts'),
-n('اِسْتِقْرَار','istiqrār','stability','m'),
-n('سُكَّان','sukkān','population, inhabitants',''),
-n('وِكَالَة','wikāla','agency','f','وِكَالَات','wikālāt','agencies'),
-n('مَصْلَحَة','maṣlaḥa','interest (benefit)','f','مَصَالِح','maṣāliḥ','interests'),
-n('جُهْد','juhd','effort','m','جُهُود','juhūd','efforts'),
-n('نِزَاع','nizāʿ','dispute, conflict','m','نِزَاعَات','nizāʿāt','disputes'),
-n('صِرَاع','ṣirāʿ','struggle, conflict','m','صِرَاعَات','ṣirāʿāt','conflicts'),
-n('فَسَاد','fasād','corruption','m'),
-n('عُنْف','ʿunf','violence','m'),
-n('دِيمُقْرَاطِيَّة','dīmuqrāṭiyya','democracy','f'),
-n('سَيْطَرَة','sayṭara','control','f'),
-n('عُضْو','ʿuḍw','member','m','أَعْضَاء','aʿḍāʾ','members',1),
-n('اِسْتِخْدَام','istikhdām','use','m'),
-n('تَطْوِير','taṭwīr','development, improvement','m'),
-n('زِيَادَة','ziyāda','increase','f','زِيَادَات','ziyādāt','increases'),
-n('بِيئَة','bīʾa','environment','f','بِيئَات','bīʾāt','environments'),
-n('ثَقَافَة','thaqāfa','culture','f','ثَقَافَات','thaqāfāt','cultures'),
-n('تَعْلِيم','taʿlīm','education','m'),
-n('إِنْسَان','insān','human being','m'),
-n('وَطَن','waṭan','homeland','m','أَوْطَان','awṭān','homelands'),
-n('أَهَمِّيَّة','ahammiyya','importance','f'),
-n('حَاجَة','ḥāja','need','f','حَاجَات','ḥājāt','needs'),
-n('فُرْصَة','furṣa','opportunity','f','فُرَص','furaṣ','opportunities'),
-n('خَطَر','khaṭar','danger','m','أَخْطَار','akhṭār','dangers'),
-n('نَوْع','nawʿ','kind, type','m','أَنْوَاع','anwāʿ','kinds'),
-n('طَرَف','ṭaraf','party, side','m','أَطْرَاف','aṭrāf','parties'),
-n('نَشَاط','nashāṭ','activity','m','أَنْشِطَة','anshiṭa','activities'),
-n('جُزْء','juzʾ','part','m','أَجْزَاء','ajzāʾ','parts'),
-n('نِصْف','niṣf','half','m','أَنْصَاف','anṣāf','halves'),
-n('رُبْع','rubʿ','quarter','m','أَرْبَاع','arbāʿ','quarters'),
-n('بَنْك','bank','bank','m','بُنُوك','bunūk','banks'),
-n('صُنْدُوق','ṣundūq','fund; box','m','صَنَادِيق','ṣanādīq','funds'),
-n('سَهْم','sahm','share (stock); arrow','m','أَسْهُم','ashum','shares'),
-n('عِلَاج','ʿilāj','treatment','m'),
-n('إِصَابَة','iṣāba','injury, case (of illness)','f','إِصَابَات','iṣābāt','injuries'),
-n('وَفَاة','wafāh','death','f','وَفَيَات','wafayāt','deaths'),
-n('وِلَايَة','wilāya','state (US); term of office','f','وِلَايَات','wilāyāt','states'),
-n('جَلْسَة','jalsa','session, sitting','f','جَلَسَات','jalasāt','sessions'),
-n('مُحَادَثَات','muḥādathāt','talks',''),
-n('حِوَار','ḥiwār','dialogue','m','حِوَارَات','ḥiwārāt','dialogues'),
-n('وَفْد','wafd','delegation','m','وُفُود','wufūd','delegations'),
-n('تَحَالُف','taḥāluf','alliance, coalition','m','تَحَالُفَات','taḥālufāt','alliances'),
-n('هُجُوم','hujūm','attack, offensive','m','هُجُومَات','hujūmāt','attacks'),
-n('قَصْف','qaṣf','shelling, bombardment','m'),
-n('اِنْفِجَار','infijār','explosion','m','اِنْفِجَارَات','infijārāt','explosions'),
-n('اِعْتِقَال','iʿtiqāl','arrest','m','اِعْتِقَالَات','iʿtiqālāt','arrests'),
-n('مُسَلَّح','musallaḥ','gunman','m','مُسَلَّحُون','musallaḥūn','gunmen',1)]],
-['Common describing words',[
-aj('وَطَنِيّ','waṭanī','national'),aj('خَاصّ','khāṣṣ','special, private'),aj('سَابِق','sābiq','former, previous'),aj('مُقْبِل','muqbil','next, coming'),
-aj('دَاخِلِيّ','dākhilī','internal, interior'),aj('خَارِجِيّ','khārijī','foreign, external'),aj('اِجْتِمَاعِيّ','ijtimāʿī','social'),aj('مَالِيّ','mālī','financial'),
-aj('أَمْنِيّ','amnī','security (as in security forces)'),aj('عَالَمِيّ','ʿālamī','global, worldwide'),aj('رَئِيسِيّ','raʾīsī','main'),aj('مُخْتَلِف','mukhtalif','different, various'),
-aj('مُتَّحِد','muttaḥid','united'),aj('أَمْرِيكِيّ','amrīkī','American'),aj('أُورُوبِّيّ','ūrubbī','European'),aj('إِسْلَامِيّ','islāmī','Islamic'),aj('نَوَوِيّ','nawawī','nuclear')]]
-].flatMap(([g,ws])=>ws.map(w=>[w[0],w[1],w[2],w[3],w[4]||'',g,w[5]||null])))}
-/* ---------- Everyday words (Dec 2026) ---------- */
-// Conversation words that a news-weighted frequency count ranks low. Appended; KORD spreads them through Stage 1.
-{const n=(a,t,e,g,pl,plt,ple,h)=>[a,t,e,'n',g,pl?{pl,plt,ple,h:h?1:0}:null],aj=(a,t,e)=>[a,t,e,'a',''],x=(a,t,e,p)=>[a,t,e,p||'x',''];
-KW.push(...[
-['Everyday phrases',[
-x('مَرْحَبًا','marḥaban','hello'),x('أَهْلًا','ahlan','hi, welcome'),x('شُكْرًا','shukran','thank you'),x('عَفْوًا','ʿafwan','you’re welcome; excuse me'),
-x('مِنْ فَضْلِكَ','min faḍlika','please (to a man)'),x('آسِف','āsif','sorry (said by a man)'),x('مَعَ السَّلَامَة','maʿa s-salāma','goodbye'),
-x('صَبَاحُ الْخَيْرِ','ṣabāḥu l-khayr','good morning'),x('مَسَاءُ الْخَيْرِ','masāʾu l-khayr','good evening'),x('كَيْفَ حَالُكَ','kayfa ḥāluka','how are you? (to a man)'),
-x('بِخَيْر','bi-khayr','fine, well'),x('إِنْ شَاءَ اللّٰهُ','in shāʾa llāh','God willing, hopefully'),x('الْحَمْدُ لِلّٰهِ','al-ḥamdu lillāh','thank God (I’m fine)'),
-x('حَسَنًا','ḥasanan','OK, all right'),aj('طَيِّب','ṭayyib','good, nice; OK'),aj('عَطْشَان','ʿaṭshān','thirsty'),
-n('لَيْلَة','layla','night (one night)','f','لَيَالٍ','layālin','nights')]]
-].flatMap(([g,ws])=>ws.map(w=>[w[0],w[1],w[2],w[3],w[4]||'',g,w[5]||null])))}
-// Plurals for Stage 1 nouns: [plural, transliteration, English, 1 = people]
-const PL1={'كِتَاب':['كُتُب','kutub','books'],'بَيْت':['بُيُوت','buyūt','houses'],'قَلَم':['أَقْلَام','aqlām','pens'],'بَاب':['أَبْوَاب','abwāb','doors'],'وَلَد':['أَوْلَاد','awlād','boys',1],
-'بِنْت':['بَنَات','banāt','girls',1],'رَجُل':['رِجَال','rijāl','men',1],'بَحْر':['بِحَار','biḥār','seas'],'يَوْم':['أَيَّام','ayyām','days'],'سُوق':['أَسْوَاق','aswāq','markets'],
-'دَرْس':['دُرُوس','durūs','lessons'],'مُدَرِّس':['مُدَرِّسُون','mudarrisūn','teachers',1],'طَبِيب':['أَطِبَّاء','aṭibbāʾ','doctors',1],'ضَيْف':['ضُيُوف','ḍuyūf','guests',1],
-'مَلِك':['مُلُوك','mulūk','kings',1],'وَزِير':['وُزَرَاء','wuzarāʾ','ministers',1],'جَيْش':['جُيُوش','juyūsh','armies'],'حَرْب':['حُرُوب','ḥurūb','wars'],'شَعْب':['شُعُوب','shuʿūb','peoples'],
-'عَلَم':['أَعْلَام','aʿlām','flags'],'أَخ':['إِخْوَة','ikhwa','brothers',1],'أُخْت':['أَخَوَات','akhawāt','sisters',1],'اِبْن':['أَبْنَاء','abnāʾ','sons',1],
-'طَالِب':['طُلَّاب','ṭullāb','students',1],'طَالِبَة':['طَالِبَات','ṭālibāt','students (women)',1],'مُعَلِّم':['مُعَلِّمُون','muʿallimūn','teachers',1],'صَدِيق':['أَصْدِقَاء','aṣdiqāʾ','friends',1],
-'صَحَفِيّ':['صَحَفِيُّون','ṣaḥafiyyūn','journalists',1],'اِمْرَأَة':['نِسَاء','nisāʾ','women',1],'أُسْرَة':['أُسَر','usar','families'],'غُرْفَة':['غُرَف','ghuraf','rooms'],
-'سَيَّارَة':['سَيَّارَات','sayyārāt','cars'],'هَاتِف':['هَوَاتِف','hawātif','phones'],'مِفْتَاح':['مَفَاتِيح','mafātīḥ','keys'],'طَاوِلَة':['طَاوِلَات','ṭāwilāt','tables'],
-'نَافِذَة':['نَوَافِذ','nawāfidh','windows'],'سَرِير':['أَسِرَّة','asirra','beds'],'صُورَة':['صُوَر','ṣuwar','pictures'],'وَرَقَة':['أَوْرَاق','awrāq','papers'],
-'حَقِيبَة':['حَقَائِب','ḥaqāʾib','bags'],'مَدِينَة':['مُدُن','mudun','cities'],'بَلَد':['بُلْدَان','buldān','countries'],'شَارِع':['شَوَارِع','shawāriʿ','streets'],
-'مَكْتَب':['مَكَاتِب','makātib','offices'],'مَطْعَم':['مَطَاعِم','maṭāʿim','restaurants'],'مَسْجِد':['مَسَاجِد','masājid','mosques'],'مَكْتَبَة':['مَكْتَبَات','maktabāt','libraries'],
-'مَطَار':['مَطَارَات','maṭārāt','airports'],'فُنْدُق':['فَنَادِق','fanādiq','hotels'],'سَاعَة':['سَاعَات','sāʿāt','hours'],'أُسْبُوع':['أَسَابِيع','asābīʿ','weeks'],
-'شَهْر':['أَشْهُر','ashhur','months'],'سَنَة':['سَنَوَات','sanawāt','years'],'لُغَة':['لُغَات','lughāt','languages'],'اِسْم':['أَسْمَاء','asmāʾ','names'],
-'كَلِمَة':['كَلِمَات','kalimāt','words'],'جُمْلَة':['جُمَل','jumal','sentences'],'خَبَر':['أَخْبَار','akhbār','news'],'مُظَاهَرَة':['مُظَاهَرَات','muẓāharāt','protests'],
-'قَرَار':['قَرَارَات','qarārāt','decisions'],'سَفِير':['سُفَرَاء','sufarāʾ','ambassadors',1],'أَزْمَة':['أَزَمَات','azamāt','crises'],'عَمَل':['أَعْمَال','aʿmāl','jobs, works'],'أَب':['آبَاء','ābāʾ','fathers',1],'أُمّ':['أُمَّهَات','ummahāt','mothers',1],'كُرْسِيّ':['كَرَاسِيّ','karāsī','chairs'],'قَرْيَة':['قُرًى','qurā','villages'],
-'قَمَر':['أَقْمَار','aqmār','moons'],'اِتِّفَاق':['اِتِّفَاقَات','ittifāqāt','agreements'],'بَرْلَمَان':['بَرْلَمَانَات','barlamānāt','parliaments'],'تُفَّاحَة':['تُفَّاحَات','tuffāḥāt','apples'],'وَقْت':['أَوْقَات','awqāt','times'],'فِيل':['فِيَلَة','fiyala','elephants']};
+const gapOpen=i=>i<GAP1N||s2open();
 
-const KGROUPS=[...new Set(KW.map(w=>w[5]))];
-const KI=Object.fromEntries(KW.map((w,i)=>[w[0],i]));
-// Gap-fill sentences: [sentence with ___, answer, [wrong options], English]. Keep the order: progress is keyed by index.
-const GAP=[
-['أَنَا ___ فِي الْجَامِعَة','طَالِب',['بَيْت','قَلَم','شَارِع'],'I am a student at the university.'],
-['هٰذِهِ ___ جَدِيدَة','سَيَّارَة',['قَلَم','بَيْت','هَاتِف'],'This is a new car. (هٰذِهِ and جَدِيدَة are feminine, so the noun must be too.)'],
-['هٰذَا ___ كَبِير','بَيْت',['مَدِينَة','سَيَّارَة','غُرْفَة'],'This is a big house. (هٰذَا and كَبِير are masculine.)'],
-['الْكِتَاب ___ الطَّاوِلَة','عَلَى',['مَنْ','لَا','أَيْنَ'],'The book is on the table.'],
-['أَيْنَ الْمُعَلِّم؟ هُوَ فِي ___','الْمَكْتَب',['الْقَمَر','الْخُبْز','الْمِلْح'],'Where is the teacher? He is in the office.'],
-['الشَّاي ___','حَارّ',['طَوِيل','سَعِيد','مَشْغُول'],'The tea is hot.'],
-['الْمَاء ___','بَارِد',['سَعِيد','طَوِيل','عَرَبِيّ'],'The water is cold.'],
-['هُوَ ___ فِي جَرِيدَة','صَحَفِيّ',['خُبْز','شَارِع','مَاء'],'He is a journalist at a newspaper.'],
-['قَرَار ___ الْأُمَم الْمُتَّحِدَة','مِنَ',['هَلْ','لَا','كَيْفَ'],'A decision from the United Nations. (مِنْ becomes مِنَ before al-.)'],
-['مُظَاهَرَة ___ الشَّارِع','فِي',['مَنْ','مَا','هَلْ'],'A protest in the street.'],
-['الْأَزْمَة ___','صَعْبَة',['صَعْب','كَبِير','قَدِيم'],'The crisis is difficult. (أَزْمَة is feminine, so the adjective takes ة.)'],
-['هِيَ ___ مِنْ لُبْنَان','طَالِبَة',['طَالِب','مُعَلِّم','وَلَد'],'She is a student from Lebanon.'],
-['أُرِيد ___ مِنْ فَضْلِك','شَاي',['أَب','سَنَة','شَهْر'],'I want tea, please.'],
-['الْفُنْدُق ___ مِنَ الْمَطَار','قَرِيب',['قَرِيبَة','جَمِيلَة','صَغِيرَة'],'The hotel is near the airport. (فُنْدُق is masculine, so no ة.)'],
-['هٰذِهِ ___ قَدِيمَة','مَدِينَة',['بَلَد','شَارِع','مَطْعَم'],'This is an old city.'],
-['الْهَاتِف ___ الْحَقِيبَة','فِي',['هَلْ','مَنْ','لِمَاذَا'],'The phone is in the bag.'],
-['الْوَلَد ___ الْبِنْت','مَعَ',['مَا','كَيْفَ','هَلْ'],'The boy is with the girl.'],
-['الِاقْتِصَاد فِي ___','أَزْمَة',['سَعِيد','قَلَم','لَيْل'],'The economy is in crisis.'],
-['السَّفِير ___ مِصْر','مِنْ',['لَا','مَتَى','أَوْ'],'The ambassador is from Egypt.'],
-['صَبَاح ___','الْخَيْر',['الْقَمَر','الْبَحْر','الشَّمْس'],'Good morning. (Literally "morning of goodness".)'],
-['___ بِنْت جَمِيلَة','هٰذِهِ',['هٰذَا','ذٰلِكَ','هُوَ'],'This is a beautiful girl.'],
-['___ صَدِيق مِنَ الْمَغْرِب','هُوَ',['هِيَ','أَنْتِ','هٰذِهِ'],'He is a friend from Morocco.'],
-['الْبَرْلَمَان فِي ___ الْمَدِينَة','وَسَط',['مَاء','لَحْم','سُكَّر'],'Parliament is in the centre of the city. (وَسَط wasaṭ, "middle", same root as al-awsaṭ in "the Middle East".)'],
-['الِامْتِحَان ___ أَمْ صَعْب؟','سَهْل',['سَهْلَة','قَصِيرَة','سَعِيدَة'],'Is the exam easy or hard? (أَمْ, "or", is used in questions.)'],
-// Stage 2 from here (GAP1N). Each gap is decided by grammar alone: the pronoun, al-, or agreement.
-['أَنَا ___ فِي الْمَكْتَبَة','أَدْرُسُ',['يَدْرُسُ','تَدْرُسِينَ','نَدْرُسُ'],'I study in the library.'],
-['هِيَ ___ فِي شَرِكَة كَبِيرَة','تَعْمَلُ',['يَعْمَلُ','أَعْمَلُ','يَعْمَلُونَ'],'She works in a big company.'],
-['نَحْنُ ___ الْقَهْوَة فِي الصَّبَاح','نَشْرَبُ',['يَشْرَبُ','تَشْرَبِينَ','أَشْرَبُ'],'We drink coffee in the morning.'],
-['هُمْ ___ الْأَخْبَار كُلّ يَوْم','يَسْمَعُونَ',['يَسْمَعُ','نَسْمَعُ','تَسْمَعِينَ'],'They listen to the news every day.'],
-['أَنْتِ ___ فِي الْمَطْبَخ','تَطْبُخِينَ',['تَطْبُخُ','يَطْبُخُ','أَطْبُخُ'],'You (to a woman) are cooking in the kitchen.'],
-['هُوَ لَا ___ الْقَهْوَة','يَشْرَبُ',['أَشْرَبُ','نَشْرَبُ','يَشْرَبُونَ'],'He does not drink coffee. (لَا goes before the verb, and the verb does not change.)'],
-['نَحْنُ ___ إِلَى الْجَامِعَة','نَذْهَبُ',['يَذْهَبُ','تَذْهَبِينَ','يَذْهَبُونَ'],'We go to the university.'],
-['أَنَا لَا ___ الْعَرَبِيَّة','أَفْهَمُ',['يَفْهَمُ','نَفْهَمُ','تَفْهَمِينَ'],'I don’t understand Arabic.'],
-['هَلْ أَنْتِ ___ فِي الْقَاهِرَة؟','تَسْكُنِينَ',['تَسْكُنُ','يَسْكُنُ','أَسْكُنُ'],'Do you (to a woman) live in Cairo?'],
-['___ الْبَيْت مَفْتُوح','بَاب',['الْبَاب','أَبْوَاب','بُيُوت'],'The door of the house is open. (In an iḍāfa only the last noun takes al-. أَبْوَاب would need مَفْتُوحَة.)'],
-['الْكُتُب ___','جَدِيدَة',['جَدِيد','الْجَدِيدَة','كَبِير'],'The books are new. (Plurals of things take a feminine singular adjective.)'],
-['الطُّلَّاب ___','مَشْغُولُون',['مَشْغُولَة','مَشْغُول','الْمَشْغُولُون'],'The students are busy. (Plurals of people take a plural adjective.)']];
-const GAP1N=24,gapOpen=i=>i<GAP1N||s2open();
-
-/* ---------- Stage 1 grammar (Qawa'id) ---------- */
-const PRON=[['أَنَا','I (said by a man)','m','I am'],['أَنَا','I (said by a woman)','f','I am'],['أَنْتَ','You (to a man)','m','You are'],['أَنْتِ','You (to a woman)','f','You are'],['هُوَ','He','m','He is'],['هِيَ','She','f','She is']];
-const PRED=[['طَالِب','a student'],['مُعَلِّم','a teacher'],['صَدِيق','a friend'],['صَحَفِيّ','a journalist'],['سَعِيد','happy'],['مَشْغُول','busy']];
-const fem=w=>w+'َة';
-// Nouns and adjectives for sentence and agreement drills: [index in KW]
-const SN=['بَيْت','كِتَاب','قَلَم','مَكْتَب','فُنْدُق','شَارِع','مَطْعَم','بَلَد','مَدِينَة','سَيَّارَة','غُرْفَة','طَاوِلَة','قَرْيَة','حَقِيبَة'].map(w=>KI[w]);
-const SA=['كَبِير','صَغِير','جَمِيل','جَدِيد','قَدِيم','بَعِيد','قَرِيب'].map(w=>KI[w]);
-const GNOUN=KW.map((w,i)=>i).filter(i=>KW[i][3]==='n'&&KW[i][4]&&!KW[i][0].includes(' '));
-const MASS=['أَمْن','تِجَارَة','بِطَالَة','تَضَخُّم','إِرْهَاب','إِعْلَام','اِحْتِلَال','اِسْتِقْلَال','مُعَارَضَة','أَغْلَبِيَّة','مَال','عِلْم','مَطَر','سَمَاء','غَاز','تَارِيخ','سِيَاسَة','مُسَاعَدَة','حُرِّيَّة','رِيح','خُبْز','مِلْح','ذَهَب','ثَلْج','زَيْت','نُور','سِلْم','نَفْط','حُكْم','لَيْل','يَوْم','مَاء','قَهْوَة','شَاي','سُكَّر','بَيْض','لَحْم','دَجَاج','أَرُزّ','حَلِيب','طَعَام','صَبَاح','مَسَاء','وَقْت','عَمَل','سَلَام','اِقْتِصَاد','ظُهْر','شَرْق','غَرْب','عَالَم','حُدُود'];
-const DNOUN=GNOUN.filter(i=>!MASS.includes(KW[i][0]));
-const QW=['هَلْ','مَا','مَنْ','أَيْنَ','مَتَى','كَيْفَ','كَمْ'];
-// [sentence with ___, answer, English]
-const QG=[['___ اسْمُكَ؟','مَا','What is your name?'],['___ أَنْتَ؟','مَنْ','Who are you?'],['___ الْجَامِعَة؟','أَيْنَ','Where is the university?'],['___ حَالُكَ؟','كَيْفَ','How are you?'],['___ أَنْتَ طَالِب؟','هَلْ','Are you a student?'],['___ هٰذَا؟','مَا','What is this?'],['___ هٰذِهِ؟','مَنْ','Who is this? (a woman)'],['___ الْمَطَار؟','أَيْنَ','Where is the airport?'],['___ الِامْتِحَان؟','مَتَى','When is the exam?'],['___ سَاعَة؟','كَمْ','How many hours?'],['___ الْفُنْدُق قَرِيب؟','هَلْ','Is the hotel near?'],['___ السَّفِير؟','مَنْ','Who is the ambassador?'],['___ الْقَهْوَة؟','كَيْفَ','How is the coffee?'],['___ الْمُظَاهَرَة؟','مَتَى','When is the protest?']];
-const GRULE={
- g:['Masculine or feminine','Every noun is masculine or feminine. Most feminine nouns end in <bdi class="ar">ة</bdi>: <bdi class="ar">سَيَّارَة مَدِينَة غُرْفَة</bdi>. Almost everything else is masculine. Learn the exceptions as you meet them: female people (<bdi class="ar">بِنْت أُمّ أُخْت</bdi>) and a few by convention (<bdi class="ar">شَمْس حَرْب</bdi>).'],
- d:['This and that','<b>this</b> = <bdi class="ar">هٰذَا</bdi> (m) or <bdi class="ar">هٰذِهِ</bdi> (f). <b>that</b> = <bdi class="ar">ذٰلِكَ</bdi> (m) or <bdi class="ar">تِلْكَ</bdi> (f). Match the noun: <bdi class="ar">هٰذَا كِتَاب</bdi> "this is a book", <bdi class="ar">هٰذِهِ سَيَّارَة</bdi> "this is a car". Arabic has no word for "is" here.'],
- p:['Pronouns and agreement','<bdi class="ar">أَنَا</bdi> I, <bdi class="ar">أَنْتَ</bdi> you (m), <bdi class="ar">أَنْتِ</bdi> you (f), <bdi class="ar">هُوَ</bdi> he, <bdi class="ar">هِيَ</bdi> she. "She is a student" is just <bdi class="ar">هِيَ طَالِبَة</bdi>: no "is", no "a", and the word takes <bdi class="ar">ة</bdi> because it describes a woman.'],
- s:['Sentence or phrase','al- decides the meaning. <bdi class="ar">بَيْت كَبِير</bdi> "a big house" (neither has al-). <bdi class="ar">الْبَيْت الْكَبِير</bdi> "the big house" (both have al-). <bdi class="ar">الْبَيْت كَبِير</bdi> "the house is big" (only the noun has al-: that makes a sentence). Put <bdi class="ar">هَلْ</bdi> in front to ask a yes/no question.'],
- a:['Adjective agreement','Adjectives come <b>after</b> the noun and copy it: add <bdi class="ar">ة</bdi> for a feminine noun, and add al- if the noun has al-. <bdi class="ar">سَيَّارَة جَدِيدَة</bdi> "a new car", <bdi class="ar">السَّيَّارَة الْجَدِيدَة</bdi> "the new car".'],
- i:['Iḍāfa: “the X of the Y”','Put two nouns side by side to say “of”: <bdi class="ar">بَاب الْبَيْت</bdi> “the door of the house”. Only the <b>last</b> noun takes al-, yet the first is still “the”: never give it al-. If the first noun ends in <bdi class="ar">ة</bdi>, say it as t: <bdi class="ar">سَيَّارَة الْمُعَلِّم</bdi> sayyārat al-muʿallim. News is full of them: <bdi class="ar">رَئِيس الْوُزَرَاء</bdi> the prime minister, <bdi class="ar">مَجْلِس الْأَمْن</bdi> the Security Council.'],
- o:['Possessive endings','Add an ending for my, your, his: <bdi class="ar">كِتَابِي</bdi> my book, <bdi class="ar">كِتَابُكَ</bdi> your book (to a man), <bdi class="ar">كِتَابُكِ</bdi> (to a woman), <bdi class="ar">كِتَابُهُ</bdi> his, <bdi class="ar">كِتَابُهَا</bdi> her, <bdi class="ar">كِتَابُنَا</bdi> our, <bdi class="ar">كِتَابُهُمْ</bdi> their. A noun with an ending never takes al-. If it ends in <bdi class="ar">ة</bdi>, the ة opens into <bdi class="ar">ت</bdi>: <bdi class="ar">سَيَّارَة</bdi> → <bdi class="ar">سَيَّارَتِي</bdi>.'],
- v:['Present tense','Learn each verb with its present form, <bdi class="ar">كَتَبَ يَكْتُبُ</bdi> kataba yaktubu, then change the front: <bdi class="ar">أَكْتُبُ</bdi> I, <bdi class="ar">تَكْتُبُ</bdi> you (m) and she, <bdi class="ar">تَكْتُبِينَ</bdi> you (f), <bdi class="ar">يَكْتُبُ</bdi> he, <bdi class="ar">نَكْتُبُ</bdi> we, <bdi class="ar">يَكْتُبُونَ</bdi> they. The vowel in the middle (u in yaktubu, a in yaftaḥu, i in yajlisu) belongs to the verb and never changes. Verbs like <bdi class="ar">يُدَرِّسُ</bdi> start with yu-, and keep u for every person: <bdi class="ar">أُدَرِّسُ</bdi>.'],
- n:['Not: لَا with the present','Put <bdi class="ar">لَا</bdi> in front of a present verb for “don’t” or “doesn’t”: <bdi class="ar">لَا أَفْهَمُ</bdi> I don’t understand, <bdi class="ar">هُوَ لَا يَشْرَبُ الْقَهْوَة</bdi> he doesn’t drink coffee. The verb itself does not change. (<bdi class="ar">لَيْسَ</bdi> is for sentences with no verb, and comes later.)'],
- r:['Plurals and agreement','Many plurals are <b>broken</b>: the vowels inside change, as in <bdi class="ar">كِتَاب → كُتُب</bdi> and <bdi class="ar">مَدِينَة → مُدُن</bdi>. Learn each one with its noun. <b>Sound</b> plurals add an ending: <bdi class="ar">ـُون</bdi> for groups of men, <bdi class="ar">ـَات</bdi> for women and many other words. Then the key rule: plurals of <b>things</b> take a feminine singular adjective, <bdi class="ar">الْكُتُب جَدِيدَة</bdi> “the books are new”. Plurals of <b>people</b> take a plural adjective, <bdi class="ar">الطُّلَّاب مَشْغُولُون</bdi> “the students are busy”.'],
- q:['Question words','<bdi class="ar">هَلْ</bdi> yes/no, <bdi class="ar">مَا</bdi> what, <bdi class="ar">مَنْ</bdi> who, <bdi class="ar">أَيْنَ</bdi> where, <bdi class="ar">مَتَى</bdi> when, <bdi class="ar">كَيْفَ</bdi> how, <bdi class="ar">كَمْ</bdi> how many. They go at the start; the rest of the sentence stays the same.']};
 
 const CAT={name:'Names',rname:'Names',sound:'Sounds',rsound:'Sounds',listen:'Listening',form:'Forms',rform:'Forms',join:'Forms',syl:'Vowels',wread:'Words',wmean:'Words',wrev:'Words',x:'Headline',sun:'Headline',spot:'Connected script',bare:'Unvowelled',root:'Roots',ken:'Vocabulary',kar:'Vocabulary',klisten:'Vocabulary',gap:'Words in sentences',kpl:'Plurals',kps:'Plurals',kpr:'Verbs',kroot:'Verbs'};
 const LETCATS=['Names','Sounds','Listening','Forms','Vowels','Words','Headline','Connected script','Unvowelled','Roots'];
@@ -1073,20 +406,39 @@ const pick=a=>a[Math.random()*a.length|0];
 const $=s=>document.querySelector(s);
 
 /* ---------- progress + spaced repetition ---------- */
-const KEY='harf-progress-v1',INT=[0,6e5,864e5,2592e5,6048e5,13824e5];
-const blank=()=>({items:{},streak:{day:'',n:0},t:0,u:0,conf:{},ty:{},hist:[],best:{},seen:{},cw:[],gates:[],pause:{},done:{},wlog:{},stage:1,open2:0});
+// Leitner boxes 0-8: now, 10 min, 1, 3, 7, 16, 35, 75 and 160 days. Boxes 6-8 (Dec 2026) stop mastered items coming back every 16 days forever.
+const KEY='harf-progress-v1',INT=[0,6e5,864e5,2592e5,6048e5,13824e5,3024e6,648e7,13824e6],MAXB=INT.length-1;
+const blank=()=>({items:{},streak:{day:'',n:0},t:0,u:0,conf:{},ty:{},hist:[],best:{},seen:{},cw:[],gates:[],pause:{},done:{},wlog:{},stage:1,open2:0,rv:{},notes:{},frz:null});
 let P=blank();try{P=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
 const R=k=>P.items[k];
 const box=k=>(R(k)||{}).b||0;
+/* Pause Week freeze: P.frz={s:start ms, w:weekKey, m:changed ms, e:end ms once thawed}. While frozen, nothing scheduled before the freeze is due.
+   On thaw, every item last graded before the freeze has its due date moved forward by the frozen time (and r.m set, so sync keeps the moved copy). */
+const frozen=()=>!!(P.frz&&P.frz.s&&!P.frz.e);
+const isDue=r=>!!r&&r.d<=Date.now()&&!(frozen()&&(r.t||0)<P.frz.s);
+// Optional daily review cap (P.pref.cap, 0 = off). P.rv = {day: reviews of due items done that day}.
+const capLeft=()=>{const c=+((P.pref||{}).cap||0);return c?Math.max(0,c-((P.rv||{})[day()]||0)):Infinity};
+const capped=ks=>{const n=capLeft();return n>=ks.length?ks:[...ks].sort((a,b)=>box(a)-box(b)||R(a).d-R(b).d).slice(0,n)};
+// Leeches: items missed 5+ times that still sit below box 3. They get a flag and a place for your own memory hook (P.notes).
+const leech=k=>{const r=R(k);return!!r&&(r.w||0)>=5&&(r.b||0)<3};
+const noteOf=k=>((P.notes||{})[k]||{}).x||'';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function setNote(k,x){P.notes=P.notes||{};P.notes[k]={x:x.trim().slice(0,200),t:Date.now()};save()}
+const wkEnd=w=>{const[y,m,d]=w.split('-').map(Number);return new Date(y,m-1,d+7).getTime()};
+function thaw(at){if(!frozen())return false;const now=Date.now();if(at==null){if(now<wkEnd(P.frz.w))return false;at=wkEnd(P.frz.w)}
+ const s0=P.frz.s,dt=Math.max(0,Math.min(at,now)-s0);for(const r of Object.values(P.items))if(r&&(r.t||0)<s0&&r.d){r.d+=dt;r.m=now}
+ P.frz={...P.frz,e:Math.min(at,now),m:now};save();return true}
 function initU(){if(P.u>=4)return;const idx=Math.max(-1,...L.map((l,i)=>R('L:'+l.c)?i:-1));P.u=Math.min(28,Math.max(4,(Math.floor(idx/4)+1)*4))}
 initDc(P);if(P.dc&&Object.keys(P.dc).length)totals(P);initU();
 const UL=()=>L.slice(0,P.u);
 function grade(k,ok,type,cat,pos){const now=Date.now(),r=Object.assign({b:0,d:0,n:0,w:0},R(k));
  if(pos){r.f=Object.assign({},r.f);if(ok)r.f[pos]=1;else delete r.f[pos]}
- if(ok){if(r.d<=now){r.b=Math.min(5,r.b+1);r.d=now+INT[r.b]}}else{r.w++;r.b=Math.max(0,r.b-2);r.d=now+INT[r.b];r.lt=type;r.lw=now}
- r.c=ok?(r.c||0)+1:0;r.n++;r.t=now;P.items[k]=r;
+ if(R(k)&&isDue(R(k))){P.rv=P.rv||{};const t=day();P.rv[t]=(P.rv[t]||0)+1;const ks=Object.keys(P.rv).sort();if(ks.length>21)ks.slice(0,-14).forEach(x=>delete P.rv[x])}
+ // A miss drops two boxes, and never leaves the item above box 3 (3 days), however long its interval was.
+ if(ok){if(r.d<=now){r.b=Math.min(MAXB,r.b+1);r.d=now+INT[r.b]}}else{r.w++;r.b=Math.max(0,Math.min(3,r.b-2));r.d=now+INT[r.b];r.lt=type;r.lw=now}
+ r.c=ok?(r.c||0)+1:0;r.n++;r.t=now;r.m=now;P.items[k]=r;
  const c=cat||CAT[type];if(c)bumpTy(c,ok)
  const t=day();if(P.streak.day!==t)P.streak={day:t,n:P.streak.day===yest()||(P.pause||{})[weekKey()]&&P.streak.n?P.streak.n+1:1};save()}
 function confuse(a,b){if(!a||!b||a===b)return;const k=[a,b].sort().join('');const d=myDc();d.conf[k]=(d.conf[k]||0)+1;P.conf[k]=(P.conf[k]||0)+1}
@@ -1115,7 +467,7 @@ function cands(){const u=P.u,ls=UL(),c=ls.map(l=>'L:'+l.c);
  if(u>=28){X.forEach((_,i)=>c.push('X:'+i));[...ORDER].forEach(ch=>c.push('S:'+ch));RL.forEach((_,i)=>c.push('R:'+i))}
  return [...new Set([...c,...Object.keys(P.items)])].filter(valid)}
 const valid=k=>{const t=k[0],v=k.slice(2);return t==='L'?!!byC[v]:t==='V'?!!byC[v[0]]&&!!SYL.find(s=>s.k===v.slice(1)):t==='W'?!!W[+v]:t==='X'?!!X[+v]:t==='S'?!!byC[v]:t==='R'?!!RL[+v]:false};
-const dueKeys=()=>cands().filter(k=>R(k)&&R(k).d<=Date.now());
+const dueKeys=()=>capped(cands().filter(k=>isDue(R(k))));
 const missKeys=()=>cands().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
 
 /* ---------- storage + sync ----------
@@ -1126,11 +478,14 @@ const missKeys=()=>cands().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||
 const GK='harf-gist-token',GI='harf-gist-id',GF='harf-progress.json',GAPI='https://api.github.com';
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lsSet=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}};
 let gTok=lsGet(GK),gId=lsGet(GI),lastPull=0,lastSync=0;
+// Sync health: if sync is on but has not succeeded on this device for 48 hours (expired token, say), the Sync tab gets an amber dot.
+if(gTok&&!lsGet('harf-last-sync'))lsSet('harf-last-sync',String(Date.now()));
+const syncStale=()=>!!gTok&&Date.now()-(+lsGet('harf-last-sync')||Date.now())>48*36e5;
 let ref=null,writing=false,again=false,timer=0,syncMsg='Progress is saved on this device.';
 const OKMSG=()=>'Progress synced'+(lastSync?' at '+new Date(lastSync).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+'. It follows you between phone and laptop.';
 function save(){P.t=Date.now();if(typeof wordsKnown==='function'){const n=wordsKnown();if(n||P.wlog[day()])P.wlog[day()]=n}try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}if(ref){clearTimeout(timer);timer=setTimeout(flush,8000)}}
 async function flush(){timer=0;if(!ref)return;if(writing){again=true;return}writing=true;
- try{await ref.set(JSON.parse(JSON.stringify(P)));lastSync=Date.now();setSync(OKMSG())}
+ try{await ref.set(JSON.parse(JSON.stringify(P)));lastSync=Date.now();lsSet('harf-last-sync',String(lastSync));setSync(OKMSG())}
  catch(e){setSync(syncErr(e))}
  writing=false;if(again){again=false;flush()}}
 function setSync(m){syncMsg=m;document.querySelectorAll('.sync-msg,#sync').forEach(e=>e.textContent=m)}
@@ -1140,7 +495,15 @@ function gh(path,o={}){const h={Authorization:'Bearer '+gTok,Accept:'application
 async function findGist(){for(let pg=1;pg<=10;pg++){const l=await gh('/gists?per_page=100&page='+pg);const g=l.find(x=>x.files&&x.files[GF]);if(g)return g.id;if(l.length<100)break}return''}
 async function readGist(){const g=await gh('/gists/'+gId),f=g.files&&g.files[GF];if(!f)return null;let t=f.content;if(f.truncated)t=await fetch(f.raw_url,{cache:'no-store'}).then(r=>r.text());try{return JSON.parse(t)}catch(e){return null}}
 const gistRef={set:d=>gh('/gists/'+gId,{method:'PATCH',body:JSON.stringify({files:{[GF]:{content:JSON.stringify(d)}}})})};
-function merge(a,b){const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items};for(const[k,v]of Object.entries(b.items||{}))if(!o.items[k]||(v.t||0)>(o.items[k].t||0))o.items[k]=v;
+/* Custom words merge by their Arabic (Dec 2026). P.cw slots never move (progress is keyed C:index), a deleted word leaves null,
+   and P.cwdel = {arabic: ms} tombstones stop a delete being undone by another device. Each entry's 7th field {t} is its last edit. */
+const cwT=w=>w&&w[6]&&w[6].t||0;
+function mergeCw(a,b){const out=(a.cw||[]).map(w=>w&&[...w]),at={},map={},del={...(a.cwdel||{})};for(const[k,v]of Object.entries(b.cwdel||{}))del[k]=Math.max(del[k]||0,v);
+ out.forEach((w,i)=>{if(w)at[w[0]]=i});(b.cw||[]).forEach((w,j)=>{if(!w)return;let i=at[w[0]];if(i==null){out.push([...w]);i=at[w[0]]=out.length-1}else if(cwT(w)>cwT(out[i]))out[i]=[...w];map[j]=i});
+ out.forEach((w,i)=>{if(w&&del[w[0]]&&del[w[0]]>=cwT(w))out[i]=null});
+ const re=k=>k[0]==='C'&&map[+k.slice(2)]!=null?'C:'+map[+k.slice(2)]:k[0]==='C'?null:k,rk=o=>{const x={};for(const[k,v]of Object.entries(o||{})){const n=re(k);if(n)x[n]=v}return x};
+ return{cw:out,cwdel:del,items:rk(b.items),notes:rk(b.notes)}}
+function merge(a,b){const mc=mergeCw(a,b);b={...b,items:mc.items,notes:mc.notes};const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items};const im=x=>x.m||x.t||0;for(const[k,v]of Object.entries(b.items||{}))if(!o.items[k]||im(v)>im(o.items[k]))o.items[k]=v;
  const sa=a.streak||{},sb=b.streak||{};o.streak=(sb.day||'')>(sa.day||'')||(sb.day===sa.day&&sb.n>sa.n)?sb:sa;o.t=Math.max(a.t||0,b.t||0);
  o.u=Math.max(a.u||0,b.u||0);initDc(a);initDc(b);o.dc={};for(const dv of new Set([...Object.keys(a.dc),...Object.keys(b.dc)])){const x=a.dc[dv]||{},y=b.dc[dv]||{},m={conf:{},ty:{}};
   for(const k of new Set([...Object.keys(x.conf||{}),...Object.keys(y.conf||{})]))m.conf[k]=Math.max((x.conf||{})[k]||0,(y.conf||{})[k]||0);
@@ -1148,9 +511,12 @@ function merge(a,b){const o=blank(),n=(b.t||0)>(a.t||0)?b:a;o.items={...a.items}
   o.dc[dv]=m}totals(o);
  const hs=[...(a.hist||[]),...(b.hist||[])].sort((x,y)=>(x.t||0)-(y.t||0));o.hist=hs.filter((h,i)=>hs.findIndex(g=>g.t===h.t&&g.m===h.m)===i).slice(-120);o.seen={...(a.seen||{}),...(b.seen||{})};
  const ba=a.best||{},bb=b.best||{};for(const k of new Set([...Object.keys(ba),...Object.keys(bb)]))o.best[k]=Math.max(ba[k]||0,bb[k]||0);
- o.cw=((b.cw||[]).length>(a.cw||[]).length?b.cw:a.cw)||[];const gs=[...(a.gates||[]),...(b.gates||[])];o.gates=gs.filter((g,i)=>gs.findIndex(h=>h.t===g.t)===i).sort((x,y)=>x.t-y.t);
+ o.cw=mc.cw;o.cwdel=mc.cwdel;const gs=[...(a.gates||[]),...(b.gates||[])];o.gates=gs.filter((g,i)=>gs.findIndex(h=>h.t===g.t)===i).sort((x,y)=>x.t-y.t);
  o.pause={...(a.pause||{}),...(b.pause||{})};o.done={...(a.done||{})};for(const[k,v]of Object.entries(b.done||{}))o.done[k]={...(o.done[k]||{}),...v};
- o.wlog={...(a.wlog||{})};for(const[k,v]of Object.entries(b.wlog||{}))o.wlog[k]=Math.max(o.wlog[k]||0,v);o.stage=Math.max(a.stage||1,b.stage||1);o.open2=a.open2||b.open2?1:0;o.pref=((b.pref||{}).t||0)>((a.pref||{}).t||0)?{...b.pref}:{...(a.pref||{})};o.wq=n.wq;o.wg=n.wg;return o}
+ o.wlog={...(a.wlog||{})};for(const[k,v]of Object.entries(b.wlog||{}))o.wlog[k]=Math.max(o.wlog[k]||0,v);o.stage=Math.max(a.stage||1,b.stage||1);o.open2=a.open2||b.open2?1:0;o.pref=((b.pref||{}).t||0)>((a.pref||{}).t||0)?{...b.pref}:{...(a.pref||{})};o.wq=n.wq;o.wg=n.wg;
+ o.rv={...(a.rv||{})};for(const[k,v]of Object.entries(b.rv||{}))o.rv[k]=Math.max(o.rv[k]||0,v);
+ o.notes={...(a.notes||{})};for(const[k,v]of Object.entries(b.notes||{}))if(!o.notes[k]||(v.t||0)>(o.notes[k].t||0))o.notes[k]=v;
+ const fa=a.frz||null,fb=b.frz||null;o.frz=fa&&fb?((fb.m||0)>(fa.m||0)?{...fb}:{...fa}):fa||fb?{...(fa||fb)}:null;return o}
 async function initSync(){if(!gTok){ref=null;setSync('Progress is saved on this device only. Turn on sync in the Sync tab to share it between phone and laptop.');return}
  if(!navigator.onLine){setSync('Offline. Progress is saved on this device and will sync when you are back online.');return}
  lastPull=Date.now();
@@ -1159,7 +525,7 @@ async function initSync(){if(!gTok){ref=null;setSync('Progress is saved on this 
   if(!gId){const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Harf Arabic progress (written by the Harf app; do not rename the file)',public:false,files:{[GF]:{content:JSON.stringify(P)}}})});gId=g.id;remote=JSON.parse(JSON.stringify(P))}
   lsSet(GI,gId);ref=gistRef;const before=JSON.stringify(P);
   if(remote){P=merge(P,remote);initU();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
-  if(!remote||JSON.stringify(remote)!==JSON.stringify(P))await flush();else{lastSync=Date.now();setSync(OKMSG())}
+  if(!remote||JSON.stringify(remote)!==JSON.stringify(P))await flush();else{lastSync=Date.now();lsSet('harf-last-sync',String(lastSync));setSync(OKMSG())}
   if(view==='home'&&before!==JSON.stringify(P))home();
  }catch(e){setSync(syncErr(e))}}
 function exportProgress(){const b=new Blob([JSON.stringify(P,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='harf-progress-'+day()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -1270,7 +636,7 @@ function startTest(){const now=Date.now(),qs=[],later=[];let fresh=[];
  const pool=UL();fresh=[...pool.filter(l=>!R('L:'+l.c)&&!fresh.includes(l)),...fresh].slice(0,6);
  fresh.forEach(l=>{qs.push({intro:'L',l},letterQ(l,'name',pool));shuffle(['sound','rname','rsound']).slice(0,fresh.length<=4?2:1).forEach(t=>later.push(letterQ(l,t,pool)))});
  const c=cands().filter(k=>!fresh.some(l=>'L:'+l.c===k)),byB=(a,b)=>box(a)-box(b),cap={V:3,W:2,X:2,S:2,R:2};
- const due=shuffle(c.filter(k=>R(k)&&R(k).d<=now)).sort(byB),neu=shuffle(c.filter(k=>!R(k))).filter(k=>cap[k[0]]-->0),rest=shuffle(c.filter(k=>R(k)&&R(k).d>now)).sort(byB);
+ const due=shuffle(capped(c.filter(k=>isDue(R(k))))).sort(byB),neu=shuffle(c.filter(k=>!R(k))).filter(k=>cap[k[0]]-->0),rest=shuffle(c.filter(k=>R(k)&&!isDue(R(k)))).sort(byB);
  const n=Math.max(6,15-qs.length/2-later.length),keys=[...new Set([...due.slice(0,Math.max(0,n-Math.min(neu.length,4))),...neu.slice(0,4),...due,...rest])].slice(0,n);
  run(fresh.length?`Test · ${fresh.length} new letter${fresh.length>1?'s':''}`:'Test',[...qs,...withIntros(shuffle([...keys.map(k=>qFor(k)),...later]))],startTest,'test')}
 function startExam(){const g={};shuffle(cands()).forEach(k=>(g[k[0]]=g[k[0]]||[]).push(k));const gs=Object.values(g),c=[];if(g.L)gs.push(g.L,g.L);for(let i=0;c.length<25&&i<200;i++){const a=gs[i%gs.length];if(a.length)c.push(a.shift());else if(gs.every(x=>!x.length))break}const keys=shuffle(spread(c,25));run('Mock exam',withIntros(keys.map(k=>qFor(k))).filter(q=>!q.intro),startExam,'exam',{exam:1})}
@@ -1306,18 +672,12 @@ const topConf=()=>Object.entries(P.conf).sort((a,b)=>b[1]-a[1]).slice(0,5);
 /* ---------- Kalima: words ---------- */
 const kw=k=>k[0]==='C'?(P.cw[+k.slice(2)]||null):KW[+k.slice(2)];
 const s2open=()=>(P.stage||1)>=2||!!P.open2;
-// Learning order by frequency (Dec 2026). [Stage 1, Stage 2, Stage 3] as KW indices, commonest first. Stage 1 opens with the ~100 commonest function words, then the commonest content words; 57 everyday conversation words (greetings, family, food, daily verbs) are spread through it, one in every four after the first 20.
-// Ranked by the geometric mean of two free MSA counts: CAMeL Lab MSA frequency list (12.6B words) and the SANAD news corpus (35M words). See README.
-// Progress stays keyed by KW index, so reordering here is safe. Add every new KW entry here; any index left out goes to the end of Stage 3.
-const KORD=(()=>{const o=[[61,62,441,64,63,439,440,70,434,60,65,66,52,54,433,47,68,463,464,48,71,43,347,674,458,352,49,675,443,357,455,158,445,69,480,676,462,446,44,677,490,444,349,681,492,354,358,682,483,348,449,683,360,461,465,684,350,491,470,686,355,485,353,680,466,345,481,678,442,472,469,679,361,435,478,687,468,457,467,685,124,359,448,72,315,451,50,73,475,477,493,74,456,447,343,75,484,471,487,76,351,51,454,80,46,40,45,1,356,474,450,85,452,479,453,87,488,473,460,109,57,459,476,13,199,198,11,88,292,309,364,89,366,500,658,103,129,333,28,328,122,154,144,689,540,601,268,125,560,372,546,126,594,561,342,690,99,554,20,215,547,145,542,216,365,499,534,169,96,15,550,168,121,118,31,163,539,548,553,174,336,549,417,166,494,657,535,201,666,369,595,170,239,293,137,173,551,543,544,217,376,511,537,188,545,194,251,175,621,367,552,161,271,659,664,160,391,496,156,218,338,629,575,222,583,510,672,503,569,155,577,139,334,563,90,688,557,374,573,131,507,399,231,19,581,197,578,148,214,668,669,86,568,564,579,344,482,437,313,486,489,41,346,123,59,58,53,436,55,67,42,314,56,438,362,363],
-[2,339,565,280,294,622,589,605,119,663,495,541,582,646,585,6,398,308,634,430,120,296,570,226,505,670,556,240,149,598,536,640,263,660,497,29,379,576,643,390,384,393,558,227,341,623,624,100,628,298,574,504,143,428,498,592,84,580,291,276,424,559,335,106,502,516,38,340,662,572,518,427,295,521,562,388,244,671,632,644,272,587,370,667,429,195,555,571,184,261,586,165,599,381,627,102,612,566,509,584,283,538,635,157,176,506,275,180,389,661,501,642,9,83,82,368,596,273,30,35,636,278,229,604,431,171,526,0,371,600,602,590,530,638,153,147,18,307,614,606,193,167,21,392,319,522,567,210,34,665,641,631,127,597,279,508,588,603,630,95,649,285,337,177,593,33,608,115,613,164,378,236,264,267,223,36,192,189,647,32,531,204,332,209,262,329,524,515,138,196,517,387,637,419,527,152,375,258,591,255,520,297,525,235,253,107,141,626,514,639,533,243,609,418,233,633,523,425,321,185,377,142,532,39,224,150,625,373,513,4,311,611,331,237,5,77,25,101,242,421,104,136,281,607,380,432,97,610,12,290,426,400,24,396,274,412,202,10,108,652,130,225,413],
-[260,135,187,238,650,645,81,414,512,287,325,7,617,620,183,385,651,528,172,288,128,219,411,408,310,248,619,301,179,151,213,395,289,529,673,382,105,181,406,37,618,401,616,420,402,207,317,397,8,266,27,386,259,159,245,206,91,228,190,300,200,78,299,3,232,323,140,305,615,410,655,79,519,320,648,186,256,409,284,415,286,246,26,220,22,247,656,250,306,212,98,113,302,254,416,16,257,404,312,303,654,249,112,230,116,304,241,423,182,407,422,133,110,134,269,653,92,14,94,252,270,405,265,326,318,277,211,282,17,162,93,208,330,146,117,111,234,383,203,394,327,178,221,316,205,191,23,403,132,322,114,324]],seen=new Set(o.flat());o[2].push(...KW.map((_,i)=>i).filter(i=>!seen.has(i)));return o})();
 const KST=new Map(KORD.flatMap((l,s)=>l.map(i=>[i,s+1])));
 const s3open=()=>(P.stage||1)>=3;
 const openSt=()=>s3open()?3:s2open()?2:1;
 const kOpen=i=>(KST.get(i)||3)<=openSt();
 // Order: Stage 1 words, your own words, then Stage 2 words once Stage 2 is open.
-const KKEYS=()=>[...KORD[0].map(i=>'K:'+i),...(P.cw||[]).map((_,i)=>'C:'+i),...(s2open()?S2KEYS():[]),...(s3open()?KORD[2].map(i=>'K:'+i):[])];
+const KKEYS=()=>[...KORD[0].map(i=>'K:'+i),...(P.cw||[]).flatMap((w,i)=>w?['C:'+i]:[]),...(s2open()?S2KEYS():[]),...(s3open()?KORD[2].map(i=>'K:'+i):[])];
 const S2KEYS=()=>KORD[1].map(i=>'K:'+i);
 const bareAr=t=>t.replace(/[ً-ْٰ]/g,'');
 // Plural info for a noun: from its Stage 2 entry or the Stage 1 plural list.
@@ -1328,24 +688,41 @@ const VBKEYS=()=>KKEYS().filter(k=>k[0]==='K'&&vbOf(kw(k)));
 const isBroken=p=>!/(ات|ون)$/.test(bareAr(p));
 // Present-tense stem vowel: the short vowel just before the last root letter (yaktubu: u). Only Form I verbs with no hamza near the end.
 function kprOK(w){const v=vbOf(w);if(!v||!v.sv)return false;const ch=[...v.pr];return/[َُِ]/.test(ch[ch.length-3])&&!/[أؤئء]/.test(ch.slice(-4).join(''))}
+/* Irregular (weak) verbs, worked out from the root (Dec 2026): doubled (تَمَّ), hollow (قَالَ, كَانَ), weak-ending (اِشْتَرَى) and assimilated (وَصَلَ).
+   They change shape in ways كَتَبَ never does, so cards and the word list flag them. */
+function vKind(w){const v=vbOf(w);if(!v||!v.r)return'';const r=v.r.split('-'),p=bareAr(w[0]),pr=bareAr(v.pr);
+ if(r[1]===r[2]&&p.split(r[1]).length-1<2)return'doubled';if('وي'.includes(r[1])&&!p.includes(r[1]))return'hollow';
+ if('وي'.includes(r[2])&&/[ىاي]$/.test(p))return'defective';if(r[0]==='و'&&!pr.includes('و'))return'assimilated';return''}
+const VKN={doubled:['Doubled verb','its last two root letters are the same and merge under a shadda (تَمَّ, يُحِبُّ). They split again before endings like -tu “I”: تَمَمْتُ.'],
+ hollow:['Hollow verb','the middle root letter و or ي turns into a long vowel: ā in the past (قَالَ), ū or ī in the present (يَقُولُ). It shortens before endings like -tu “I”: قُلْتُ “I said”, كُنْتُ “I was”.'],
+ defective:['Weak-ending verb','the last root letter و or ي shows up as ى, ا or ي (مَشَى, يَمْشِي) and drops or changes with some endings.'],
+ assimilated:['Assimilated verb','its first root letter is و, which drops in the present: وَصَلَ, يَصِلُ.']};
+const vNote=w=>{const k=vKind(w);return k?`<b>${VKN[k][0]}</b> (root <bdi class="ar">${vbOf(w).r}</bdi>): ${VKN[k][1]}`:''};
 function kInfo(w){const p=plOf(w),v=vbOf(w);
  if(p)return`Plural: <bdi class="ar">${p.pl}</bdi> ${p.plt}, “${p.ple}”${isBroken(p.pl)?' (broken plural)':''}.`;
- if(v)return`Present: <bdi class="ar">${v.pr}</bdi> ${v.prt}${v.sv?`, stem vowel <b>${v.sv}</b>`:''}. Root <bdi class="ar">${v.r}</bdi>.`;return''}
+ if(v)return`Present: <bdi class="ar">${v.pr}</bdi> ${v.prt}${v.sv?`, stem vowel <b>${v.sv}</b>`:''}. Root <bdi class="ar">${v.r}</bdi>.${vKind(w)?' '+vNote(w):''}`;return''}
 const wordsKnown=()=>KKEYS().filter(k=>box(k)>=2).length;
-const kDue=()=>KKEYS().filter(k=>R(k)&&R(k).d<=Date.now());
+const kDue=()=>capped(KKEYS().filter(k=>isDue(R(k))));
 const kNew=()=>KKEYS().filter(k=>!R(k));
 const kMiss=()=>KKEYS().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
 function kOthers(k,n=3){const w=kw(k),pool=KKEYS().filter(x=>x!==k&&kw(x)&&kw(x)[2]!==w[2]&&bareAr(kw(x)[0])!==bareAr(w[0])),same=pool.filter(x=>kw(x)[3]===w[3]);
  return [...new Set([...shuffle(same).slice(0,2),...shuffle(pool)])].slice(0,n).map(kw)}
-function kTypes(k){const w=kw(k),t=ttsOk()&&!listenOff()?['ken','ken','kar','klisten']:['ken','kar'];if(!s2open())return t;
+// Function words with a sentence in FS are only ever asked inside it: kcl (fill the gap, English shown) and kcm (meaning of the highlighted word).
+const fsOf=w=>w&&typeof FS!=='undefined'&&FS[w[0]]||null;
+function kTypes(k){const w=kw(k);if(k[0]==='K'&&fsOf(w))return['kcl','kcl','kcm'];const t=ttsOk()&&!listenOff()?['ken','ken','kar','klisten']:['ken','kar'];if(!s2open())return t;
  if(plOf(w))t.push('kpl','kps');if(vbOf(w)){t.push('kroot');if(kprOK(w))t.push('kpr','kpr')}return t}
 function kq(k,type){const w=kw(k);if(!w)return null;type=type||pickType(k,kTypes(k));if(type==='klisten'&&listenOff())type='ken';
+ const fs=k[0]==='K'&&fsOf(w);if(fs&&['ken','kar','klisten','kcl','kcm'].includes(type))return kqS(k,type==='ken'||type==='kcm'?'kcm':'kcl',w,fs);
  if(['kpl','kps','kpr','kroot'].includes(type))return kq2(k,type,w);
- const o=shuffle([w,...kOthers(k)]),gn=w[4]?` (${w[4]==='f'?'feminine':'masculine'})`:'',inf=s2open()?kInfo(w):'';
+ const o=shuffle([w,...kOthers(k)]),gn=w[4]?` (${w[4]==='f'?'feminine':'masculine'})`:'',inf=s2open()?kInfo(w):vNote(w);
  const b={k,type,re:()=>kq(k,type),sayx:w[0],ans:o.indexOf(w),after:`<span class="ar">${w[0]}</span> ${w[1]}, “${w[2]}”${gn}${inf?`<span class="why">${inf}</span>`:''}${rootLine(w[0])}`};
  if(type==='kar')return{...b,p:`Which word means <b>${w[2]}</b>?`,ar:1,opts:o.map(x=>x[0])};
  if(type==='klisten')return{...b,p:'Tap the word you hear',audio:w[0],ar:1,opts:o.map(x=>x[0])};
  return{...b,p:'What does this word mean?',word:w[0],opts:o.map(x=>x[2])}}
+function kqS(k,type,w,[s,en]){const a=w[0].replace(/ـ/g,''),full=s.replace('___',a),o=shuffle([w,...kOthers(k)]);
+ const b={k,type,re:()=>kq(k,type),sayx:full,ans:o.indexOf(w),wordSm:1,after:`<span class="ar">${full}</span> ${en}<span class="why"><bdi class="ar">${w[0]}</bdi> ${w[1]}, “${w[2]}”</span>`};
+ if(type==='kcl')return{...b,p:`Fill the gap: <b>${en}</b>`,word:s.replace('___','<span class="gap">____</span>'),ar:1,opts:o.map(x=>x[0])};
+ return{...b,p:'What does the highlighted word mean here?',word:s.replace('___',`<span class="gap hl">${a}</span>`),opts:o.map(x=>x[2])}}
 // Stage 2 word questions: plurals, present stems, roots.
 function kq2(k,type,w){const b={k,type,re:()=>kq(k,type),sayx:w[0]};
  if(type==='kpl'||type==='kps'){const p=plOf(w),br=isBroken(p.pl),others=shuffle(PLKEYS().filter(x=>x!==k&&bareAr(plOf(kw(x)).pl)!==bareAr(p.pl)&&bareAr(kw(x)[0])!==bareAr(w[0]))),same=others.filter(x=>isBroken(plOf(kw(x)).pl)===br),ds=[...new Set([...same.slice(0,2),...others])].slice(0,3).map(kw);
@@ -1401,30 +778,12 @@ const startRead=(gate)=>runTimed(gate?'Stage 1 gate · Part A: speed reading':'S
 const GCAT={g:'Gender',d:'This and that',p:'Pronouns',s:'Sentences',a:'Agreement',q:'Questions',i:'Iḍāfa',o:'Possessive endings',v:'Present tense',n:'Negation',r:'Plural agreement'};
 const GTYPES=Object.keys(GCAT),GT1=['g','d','p','s','a','q'],GT2=['i','o','v','n','r'];
 const gOpen=t=>GT1.includes(t)||s2open(),GACT=()=>GTYPES.filter(gOpen);
-/* Stage 2 grammar data */
-// Iḍāfa pairs: [first noun, second noun, English]
-const IDF=[['بَاب','بَيْت','the door of the house'],['سَيَّارَة','مُعَلِّم','the teacher’s car'],['عَاصِمَة','دَوْلَة','the capital of the state'],['رَئِيس','حُكُومَة','the head of the government'],
-['مَكْتَب','مُدِير','the manager’s office'],['كِتَاب','طَالِب','the student’s book'],['اِسْم','مَدِينَة','the name of the city'],['بَيْت','سَفِير','the ambassador’s house'],['بَاب','غُرْفَة','the door of the room'],
-['مَطْعَم','فُنْدُق','the hotel restaurant'],['صُورَة','أُسْرَة','the family photo'],['قَرَار','حُكُومَة','the government’s decision'],['مَجْلِس','أَمْن','the Security Council (council of security)'],
-['وَزِير','دِفَاع','the defence minister'],['وَزِير','خَارِجِيَّة','the foreign minister'],['رَئِيس','وُزَرَاء','the prime minister (head of the ministers)'],['مُظَاهَرَات','طُلَّاب','the students’ protests'],
-['أَسْعَار','نَفْط','oil prices'],['حُقُوق','إِنْسَان','human rights'],['اِقْتِصَاد','بَلَد','the country’s economy'],['مَكْتَبَة','جَامِعَة','the university library'],['بَيْت','صَدِيق','the friend’s house'],
-['شَوَارِع','مَدِينَة','the streets of the city'],['جَامِعَة','قَاهِرَة','Cairo University'],['حُدُود','دَوْلَة','the borders of the state']];
 // al- for any noun, including ones that start with alif or hamza
 const defA=w=>/^اِ/.test(w)?'الِا'+w.slice(2):/^[أإآ]/.test(w)?'الْ'+w:def(w)||'الْ'+w;
-// Possessive endings: [ending, English, transliteration]
-const POSS=[['ِي','my','ī'],['ُكَ','your (to a man)','uka'],['ُكِ','your (to a woman)','uki'],['ُهُ','his','uhu'],['ُهَا','her','uhā'],['ُنَا','our','unā'],['ُهُمْ','their','uhum']];
-const ONOUN=['كِتَاب','بَيْت','قَلَم','اِسْم','صَدِيق','مَكْتَب','هَاتِف','بَلَد','سَيَّارَة','غُرْفَة','حَقِيبَة','مَدِينَة','أُسْرَة','صُورَة','جَامِعَة','شَقَّة'].map(w=>KI[w]);
 const possF=(w,e)=>(w.endsWith('ة')?w.slice(0,-1)+'ت':w)+e;
-// Present tense persons: [pronoun, English subject, prefix consonant, ending]
-const VP=[['أَنَا','I','أ','ُ'],['أَنْتَ','you (to a man)','ت','ُ'],['أَنْتِ','you (to a woman)','ت','ِينَ'],['هُوَ','he','ي','ُ'],['هِيَ','she','ت','ُ'],['نَحْنُ','we','ن','ُ'],['هُمْ','they','ي','ُونَ']];
 const conj=(v,p)=>{const pv=v.pr[1],stem=v.pr.slice(2,-1);return VP[p][2]+pv+stem+VP[p][3]};
 const VCONJ=()=>KW.map((w,i)=>i).filter(i=>kOpen(i)&&vbOf(KW[i])&&KW[i][6].c&&KW[i][6].pr.startsWith('ي')&&KW[i][6].pr.endsWith('ُ'));
 const enV=(w,p,neg)=>{const b=vb(w),third=p===3||p===4;return VP[p][1]+' '+(neg?(third?'doesn’t ':'don’t ')+b:third?s3(b):b)};
-// Plural agreement. Things: [singular index in KW]; people: [the plural with al-, adjective, its plural, English]
-const RTH=['كِتَاب','بَيْت','سَيَّارَة','مَدِينَة','غُرْفَة','شَارِع','مَطْعَم','فُنْدُق','قَلَم','حَقِيبَة','سُوق','بَاب'].map(w=>KI[w]);
-const RADJ=['جَدِيد','قَدِيم','كَبِير','صَغِير','جَمِيل','بَعِيد','قَرِيب','نَظِيف','رَخِيص'];
-const RHU=[['الطُّلَّاب','مَشْغُول','مَشْغُولُون','The students are busy'],['الْمُعَلِّمُون','مَشْغُول','مَشْغُولُون','The teachers are busy'],['الصَّحَفِيُّون','مَشْهُور','مَشْهُورُون','The journalists are famous'],
-['اللَّاعِبُون','مَشْهُور','مَشْهُورُون','The players are famous'],['الْمُوَظَّفُون','جَدِيد','جُدُد','The employees are new'],['الْأَطْفَال','سَعِيد','سُعَدَاء','The children are happy'],['الْعُمَّال','فَقِير','فُقَرَاء','The workers are poor']];
 function gKeys(t){if(!gOpen(t))return[];if(t==='g')return GNOUN.filter(kOpen).map(i=>'G:g:'+i);if(t==='d')return DNOUN.filter(kOpen).map(i=>'G:d:'+i);
  if(t==='i')return IDF.map((_,i)=>'G:i:'+i);if(t==='o')return ONOUN.flatMap(n=>POSS.map((_,e)=>`G:o:${n}:${e}`));if(t==='v'||t==='n')return VCONJ().flatMap(i=>VP.map((_,p)=>`G:${t}:${i}:${p}`));
  if(t==='r')return[...RTH.flatMap(n=>RADJ.map(a=>`G:r:${n}:${a}`)),...RHU.map((_,i)=>'G:r:h:'+i)];if(t==='p')return PRON.flatMap((_,a)=>PRED.map((_,b)=>'G:p:'+a+':'+b));
@@ -1480,7 +839,7 @@ function gq2(t,x,y,b){
   after:`<span class="ar">${ok}</span>. <bdi class="ar">${p.pl}</bdi> is a plural of things, so the adjective is feminine singular.`,why:GRULE.r[1]}}
 function withGIntros(qs){const out=[],done=new Set();for(const q of qs){const t=q.type&&q.type[0]==='g'?q.type.slice(1):null;if(t&&GRULE[t]&&!P.seen['G'+t]&&!done.has(t)){done.add(t);out.push({intro:'G',t})}out.push(q)}return out}
 function gMode(m){const now=Date.now(),byDue=a=>shuffle(a).sort((x,y)=>((R(x)||{d:now-1}).d)-((R(y)||{d:now-1}).d));
- if(m==='gmix'){const due=GACT().flatMap(t=>gKeys(t)).filter(k=>R(k)&&R(k).d<=now),fill=s2open()?[...GT2.flatMap(t=>byDue(gKeys(t)).slice(0,2)),...shuffle(GT1).flatMap(t=>byDue(gKeys(t)).slice(0,1))]:GT1.flatMap(t=>byDue(gKeys(t)).slice(0,2)),ks=[...new Set([...shuffle(due).slice(0,8),...fill])].slice(0,15);
+ if(m==='gmix'){const due=capped(GACT().flatMap(t=>gKeys(t)).filter(k=>isDue(R(k)))),fill=s2open()?[...GT2.flatMap(t=>byDue(gKeys(t)).slice(0,2)),...shuffle(GT1).flatMap(t=>byDue(gKeys(t)).slice(0,1))]:GT1.flatMap(t=>byDue(gKeys(t)).slice(0,2)),ks=[...new Set([...shuffle(due).slice(0,8),...fill])].slice(0,15);
   return run('Grammar test',withGIntros(shuffle(ks).map(gq)),()=>gMode('gmix'),'gmix')}
  if(m==='gmiss'){const ks=GTYPES.flatMap(t=>gKeys(t)).filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)).slice(0,15);if(!ks.length)return toast('No grammar mistakes on record yet.');return run('Grammar mistakes',spread(ks,Math.max(8,ks.length)).map(gq),()=>gMode('gmiss'),'gmiss')}
  const t=m.slice(1);if(!gOpen(t))return toast('This drill opens with Stage 2.');return run(GCAT[t],withGIntros(byDue(gKeys(t)).slice(0,12).map(gq)),()=>gMode(m),m)}
@@ -1544,7 +903,7 @@ let sec=(location.hash||'').slice(1);if(!SECS.some(s=>s[0]===sec))sec='today';
 const STAGES=[['Reading fluency and first words',150,'Read vowelled words fast, sun and moon letters, gender with <bdi class="ar">ة</bdi>, pronouns, this/that, sentences with no “is”, questions with <bdi class="ar">هَلْ</bdi> and <bdi class="ar">مَا</bdi>.'],['Core grammar',450,'Plurals (especially broken ones), possessive endings, the iḍāfa construction, present-tense verbs with their stem vowels, and <bdi class="ar">لَا</bdi>.'],['Verbs, roots and news',750,'Past tense, root patterns, numbers, news vocabulary.'],['Reading headlines',800,'Real headlines, unvowelled text, gist of short news items.']];
 const GATE1='Read 20 vowelled words in 90 seconds at 90% or better, then recall words at 85% or better.';
 const EMBLEM='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.6 4.2 4.8-1.1-1.1 4.8 4.2 2.6-4.2 2.6 1.1 4.8-4.8-1.1L12 22.5l-2.6-4.2-4.8 1.1 1.1-4.8L1.5 12l4.2-2.6-1.1-4.8 4.8 1.1z"/><circle cx="12" cy="12" r="3.2" fill="#111726"/></svg>';
-function navHTML(){return`<div class="appbar"><nav class="tabs" aria-label="Sections"><span class="brand"><i class="emb">${EMBLEM}</i>Harf <span class="ar">حرف</span></span><span class="tablist">${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}</button>`).join('')}</span></nav></div>`}
+function navHTML(){return`<div class="appbar"><nav class="tabs" aria-label="Sections"><span class="brand"><i class="emb">${EMBLEM}</i>Harf <span class="ar">حرف</span></span><span class="tablist">${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}${id==='sync'&&syncStale()?'<i class="sdot" title="Sync has not worked for 2 days" aria-label="Sync problem"></i>':''}</button>`).join('')}</span></nav></div>`}
 function go(s){sec=s;try{history.replaceState(null,'','#'+s)}catch(e){}home();window.scrollTo(0,0)}
 const TOKEN_URL='https://github.com/settings/personal-access-tokens/new?name=Harf+sync&description=Lets+the+Harf+Arabic+app+save+your+progress+to+a+secret+gist.&expires_in=none&gists=write';
 /* ---------- daily reminder (Web Push) ----------
@@ -1573,9 +932,9 @@ async function remindOn(){try{const hour=+($('#rhour')||{}).value||19;
 async function remindOff(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();
   const d=await pushFile();d.subs=(d.subs||[]).filter(x=>x.dev!==DEV);await gh('/gists/'+gId,{method:'PATCH',body:JSON.stringify({files:{[PF]:{content:JSON.stringify(d)}}})});
   lsSet(RK,'');toast('Reminders are off on this device.');home()}catch(e){toast('Could not turn off reminders: '+(e.message||e))}}
-function syncPage(){view='home';const on=!!gTok;
+function syncPage(){view='home';const on=!!gTok,stale=syncStale(),ls=+lsGet('harf-last-sync');
  app.innerHTML=band('Sync and backup','حفظ',on?'Sync is on for this device.':'Your progress is saved on this device. Turn on sync to use the same progress on phone and laptop.',[[on?'On':'Off','Sync'],[Object.keys(P.items).length,'Items tracked'],[navigator.onLine?'Online':'Offline','Network']],'')+
- `<main><div class="wrap"><section class="two"><div><h2>Sync between devices</h2>
+ `<main><div class="wrap">${stale?`<p class="warnbar">Sync hasn’t worked on this device since ${fmtDate(ls)}. Your phone and laptop may be drifting apart. The usual cause is an expired GitHub token: make a new one and paste it below, then tap Sync now.</p>`:''}<section class="two"><div><h2>Sync between devices</h2>
  <p class="lead">Progress is stored in a private (secret) gist on your GitHub account, not on Claude. Each device needs a GitHub token that can only read and write gists. The token stays on the device.</p>
  ${on?`<p class="empty sync-msg">${syncMsg}</p><div class="row"><button class="btn" data-a="syncnow">Sync now</button><button class="btn ghost" data-a="syncoff">Turn off on this device</button></div>${gId?`<p class="empty">Gist: <a href="https://gist.github.com/${gId}" target="_blank" rel="noopener">${gId.slice(0,8)}…</a></p>`:''}`:
  `<ol class="lead" style="padding-inline-start:20px"><li><a href="${TOKEN_URL}" target="_blank" rel="noopener">Create a token on GitHub</a>. The form opens filled in (name “Harf sync”, Gists: read and write, no expiry). Scroll down and press <b>Generate token</b>.</li><li>Copy the token (it starts with <code>github_pat_</code>) and paste it here.</li><li>Do the same on your other device, pasting the same token or a new one.</li></ol>
@@ -1585,7 +944,7 @@ function syncPage(){view='home';const on=!!gTok;
  ${remindHTML()}<h2 style="margin-top:28px">Install as an app</h2><p class="lead"><b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>.<br><b>Android:</b> in Chrome, tap ⋮ then <b>Install app</b>.<br><b>Laptop:</b> in Chrome or Edge, click the install icon at the right of the address bar.<br>It then works offline.</p>
  <h2 style="margin-top:28px">Voice</h2><p class="lead">Letters and 31 words use native recordings. Everything else uses your device’s Arabic voice: ${voice()?`<b>${voice().name}</b>.`:'<b>none found</b>. On iPhone add one in Settings, Accessibility, Spoken Content, Voices, Arabic. On Windows add Arabic speech in Settings, Time and language, Speech.'}</p></div></section>${footHTML()}</div></main>`;
  const f=$('#impf');if(f)f.onchange=()=>{const file=f.files[0];if(file)file.text().then(importProgress)}}
-function home(){clearTimeout(timerQ);clearInterval(tick);({today,letters,words,grammar,tests,sync:syncPage}[sec]||today)()}
+function home(){clearTimeout(timerQ);clearInterval(tick);thaw();({today,letters,words,grammar,tests,sync:syncPage}[sec]||today)()}
 function band(title,ar,sub,statsArr,cta){return`<header class="band"><i class="orb o1" aria-hidden="true"></i><i class="orb o2" aria-hidden="true"></i><div class="wrap glass">${navHTML()}<div class="hero2"><div><h1>${title} <span class="ar">${ar}</span></h1><p class="sub">${sub}</p></div>
  <div><div class="stats">${statsArr.map(([b,s,a])=>a?`<button class="stat" data-a="stat" data-s="${a}"><b>${b}</b><span>${s}</span></button>`:`<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>${cta||''}<p class="sync" id="sync">${syncMsg}</p></div></div></div></header>`}
 const selfToggle=()=>`<div class="toggle"><div><b>Self-grade recall</b><small>For Recall (English to Arabic) and Roots: no options. Think of the answer, reveal it, then mark yourself honestly. Harder than multiple choice, and closer to real use.</small></div><button class="switch${P.pref&&P.pref.self?' on':''}" data-a="selftog" role="switch" aria-checked="${!!(P.pref&&P.pref.self)}" aria-label="Self-grade recall"><i></i></button></div>`;
@@ -1602,15 +961,15 @@ const lettersPhase=()=>(P.stage||1)===1&&P.u<28;
 // Second letters step, from 8 letters met: your mistakes first, then a different focused drill each day.
 function letterPractice(){if(missKeys().length>=3)return['miss','Fix letter mistakes',`${missKeys().length} letter items you have got wrong, weakest first.`];if(P.u<8)return null;
  const o=[['look','Lookalikes','Letters that differ only by dots.'],['forms','Letter forms','Start, middle and end shapes.'],['snd','Sound-alikes','Heavy and light pairs, like س and ص.'],['spot','Letters in words','Find letters inside joined words.']];return o[new Date().getDate()%o.length]}
-function today(){view='home';const d=(P.done||{})[day()]||{},wk=new Date().getDay(),weekend=wk===0||wk===6,kn=wordsKnown(),kd=kDue().length,gd=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).d<=Date.now()).length,st=stage();
+function today(){view='home';const d=(P.done||{})[day()]||{},wk=new Date().getDay(),weekend=wk===0||wk===6,kn=wordsKnown(),kd=kDue().length,gd=capped(GTYPES.flatMap(gKeys).filter(k=>isDue(R(k)))).length,st=stage();
  // Letters first: until all 28 letters are introduced, the routine is letters only. Words, grammar and speed reading join after.
  const lp=lettersPhase(),lpr=letterPractice();
  const steps=lp?[['n','Letters test','15 min',ready()?'4 new letters are ready. Meet them, then get tested.':P.u>4||dueKeys().length||UL().some(l=>R('L:'+l.c))?`Practise the ${P.u} letters you have. The next 4 unlock once you get each one right 3 times in a row (${UL().filter(strongL).length}/${P.u} there).`:'Your first 4 letters. Meet each one, then get tested on it.','test'],...(lpr?[['l',lpr[1],'10 min',lpr[2],lpr[0]]]:[])]:[['k','Word reviews','10 min','Kalima reviews first, while you are fresh. Due words, then up to 5 new.','kal'],['n','New material','15 min',ready()||dueKeys().length>3?'A letters test: '+(ready()?'4 new letters are ready.':dueKeys().length+' letter items due.'):'A grammar drill, mixed across this stage’s rules.',ready()||dueKeys().length>3?'test':'gmix'],['s','Speed reading','5 min',st===1?'90 seconds of vowelled words. Gate target: 20 at 90%.':'90 seconds of vowelled words, to keep your reading speed up.','read']];
  if(weekend&&!lp)steps.push(['w','Weekly mini-test','15 min','25 questions from the past week, no feedback until the end.','week']);
  const nxt=steps.find(s=>!d[s[0]]),allDone=!nxt;
- const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="${allDone?(lp?'test':'kal'):nxt[4]}">${allDone?(lp?'Extra letters test':'Extra word review'):'Start: '+nxt[1].toLowerCase()}</button><span class="next">${allDone?'Today’s routine is done. Anything more is a bonus.':paused()?(lp?'Pause week: a short letters test keeps them fresh.':'Pause week: just keep the word reviews ticking over.'):nxt[3]}</span></div>`;
+ const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="${allDone?(lp?'test':'kal'):nxt[4]}">${allDone?(lp?'Extra letters test':'Extra word review'):'Start: '+nxt[1].toLowerCase()}</button><span class="next">${allDone?'Today’s routine is done. Anything more is a bonus.':frozen()?'Frozen this week: nothing is due. Anything you do is a bonus.':paused()?(lp?'Pause week: a short letters test keeps them fresh.':'Pause week: just keep the word reviews ticking over.'):nxt[3]}</span></div>`;
  
- app.innerHTML=band(`Stage ${st} <small class="of">of 4</small>`,'اليَوْم',lp?'Letters first. Learn all 28, then words, grammar and speed reading join your routine.':`${STAGES[st-1][0]}. Pass the gate test to open Stage ${Math.min(4,st+1)}.`,lp?[[`${known()}/28`,'letters solid','solid'],[`${P.u}/28`,'letters met','met'],[dueKeys().length,'due today','due'],[streak(),'day streak'+(paused()?' (paused)':''),'streak']]:[[`${kn}/${STAGES[st-1][1]}`,'words known','words'],[`${known()}/28`,'letters solid','solid'],[kd+dueKeys().length+gd,'due today','due'],[streak(),'day streak'+(paused()?' (paused)':''),'streak']],cta)+
+ app.innerHTML=band(`Stage ${st} <small class="of">of 4</small>`,'اليَوْم',lp?'Letters first. Learn all 28, then words, grammar and speed reading join your routine.':`${STAGES[st-1][0]}. Pass the gate test to open Stage ${Math.min(4,st+1)}.`,lp?[[`${known()}/28`,'letters solid','solid'],[`${P.u}/28`,'letters met','met'],[dueKeys().length,'due today','due'],[streak(),'day streak'+(paused()?' (paused)':''),'streak']]:[[`${kn}/${STAGES[st-1][1]}`,'words known','words'],[`${known()}/28`,'letters solid','solid'],[Math.min(capLeft(),kd+dueKeys().length+gd),'due today','due'],[streak(),'day streak'+(paused()?' (paused)':''),'streak']],cta)+
  `<main><div class="wrap"><section class="two match"><div><h2>Today’s routine</h2><p class="lead">${lp?'Letters only for now, about 15 to 25 minutes. Ticks fill in as you finish each part.':weekend?'Weekend: the usual three, plus the weekly mini-test.':'About 30 minutes. Ticks fill in as you finish each part.'}</p><div class="steps">${steps.map(([f,t,min,desc,m])=>{const up=nxt&&nxt[0]===f;return`<button class="step${d[f]?' done':''}${up?' next':''}" data-a="mode" data-m="${m}"><i aria-hidden="true">${d[f]?'✓':''}</i><span><span class="st"><b>${t}</b><em class="pill${up?' amber':''}">${min}</em></span><small class="desc">${desc}</small></span></button>`}).join('')}</div></div>
  ${lp?`<div><h2>Your letters</h2><p class="lead">A letter is solid once you get it right on two spaced reviews and recognise its initial, medial and final forms. New letters come faster: once you have got every letter you have met right 3 times in a row, the next 4 unlock, even on the same day.</p><div class="rows">${rowBar('Letters met',P.u/28*100,P.u+'/28')}${rowBar('Letters solid',known()/28*100,known()+'/28')}</div><p class="empty">Next: words, then grammar and short sentences. They join the routine once all 28 letters are in. You can still open the Words tab any time.</p></div>`:`<div><h2>Words known</h2><p class="lead">Words right on at least two spaced reviews, against this stage’s target.</p><div class="chartwrap">${wordChart(STAGES[st-1][1])}</div></div>`}</section>
  <section><h2>The four stages</h2><p class="lead">Each stage ends in a gate test. Pass it and the next stage opens. No fixed dates.</p><ol class="path">${STAGES.map(([t,n,dsc],i)=>`<li class="${i+1<st?'past':i+1===st?'now':''}"><span class="num">${i+1}</span><div><b>${t}</b><small>${n} words · ${dsc}</small>${i+1===st?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,kn/n*100)}%"></i></div>`:''}</div></li>`).join('')}</ol></section>
@@ -1637,24 +996,31 @@ function wordChart(target){const days=Object.keys(P.wlog||{}).sort().slice(-60);
 
 function words(){view='home';const kn=wordsKnown(),kd=kDue().length,nw=kNew().length,tot=KKEYS().length,km=kMiss().length;
  const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="kal">${Object.keys(P.items).some(k=>k[0]==='K')?'Review words':'Start your first words'}</button><span class="next">${kd?`${kd} due, weakest first, then up to 5 new.`:nw?'Nothing due. Next session introduces new words.':'Every word introduced. Reviews keep them sharp.'}</span></div>`;
- const q=(P.wq||'').toLowerCase(),g=P.wg||'',list=KKEYS().filter(k=>{const w=kw(k);return w&&(!g||(k[0]==='C'?g==='Your words':w[5]===g))&&(!q||[...w.slice(0,6),(plOf(w)||{}).pl,(plOf(w)||{}).ple,(vbOf(w)||{}).pr].join(' ').toLowerCase().includes(q))});
+ const q=(P.wq||'').toLowerCase(),g=P.wg||'',list=KKEYS().filter(k=>{const w=kw(k);return w&&(!g||(g==='Leeches'?leech(k):k[0]==='C'?g==='Your words':w[5]===g))&&(!q||[...w.slice(0,6),(plOf(w)||{}).pl,(plOf(w)||{}).ple,(vbOf(w)||{}).pr].join(' ').toLowerCase().includes(q))});
  app.innerHTML=band('Words','كَلِمَات',`Kalima, the Stage ${s2open()?'1 and 2':'1'} vocabulary tester. Arabic to English, English to Arabic, listening and sentences, with spaced repetition.`,[[`${kn}/${STAGES[Math.min(stage(),4)-1][1]}`,'known'],[kd,'due'],[`${tot-nw}/${tot}`,'introduced'],[km,'to fix']],cta)+
  `<main><div class="wrap"><section><h2>Test modes</h2><p class="lead">Review words mixes everything. These focus on one direction or skill.</p>${modeCards([
  ['ken','Meaning','See the Arabic, pick the English.','مَعْنَى'],['kar','Recall','See the English, pick the Arabic. Harder, and closer to real use.','تَذَكُّر'],['klisten','Listening','Hear a word, pick it.','اِسْمَعْ',ttsOk()?'':'Needs a voice'],
  ['gap','Gap-fill sentences','Pick the word that completes a short sentence. Some test gender agreement too.','___',`${GAP.length} sentences`],['read','Speed reading','90 seconds of vowelled words, with al- on some. The Stage 1 gate needs 20 at 90%.','سُرْعَة',P.best.read?`Best: ${P.best.read}`:''],['kmiss','Word mistakes','Only words you have got wrong, weakest first.','أَخْطَاء',km?`${km} to fix`:'Nothing yet'],
  ...(s2open()?[['kpl','Plurals','Singular to plural and back, including the broken plurals news is full of.','كُتُب',`${PLKEYS().length} nouns`],['kvb','Verbs','Present-tense stem vowels and roots: <bdi class="ar">كَتَبَ يَكْتُبُ</bdi>, root <bdi class="ar">ك-ت-ب</bdi>.','يَكْتُبُ',`${VBKEYS().length} verbs`]]:[])])}${s2open()?'':`<div class="row" style="margin-top:14px;align-items:center"><span class="empty" style="margin:0">Stage 2 adds the next ${KORD[1].length} most common words, plus plurals and present-tense drills. It opens when you pass the Stage 1 gate.</span><button class="btn ghost" data-a="open2">Open it early</button></div>`}${selfToggle()}</section>
  <section><h2>Word list</h2><p class="lead">${tot} words. Bars fill as each word gets solid. Tap a word to hear it.</p>
- <div class="filters"><input type="search" id="wq" placeholder="Search Arabic or English" value="${(P.wq||'').replace(/"/g,'&quot;')}" aria-label="Search words"><select id="wg" aria-label="Group"><option value="">All groups</option>${[...new Set(KKEYS().filter(k=>k[0]==='K').map(k=>kw(k)[5])),...(P.cw.length?['Your words']:[])].map(x=>`<option${x===g?' selected':''}>${x}</option>`).join('')}</select></div>
- <div class="wlist">${list.map(k=>{const w=kw(k),b=box(k);return`<button class="wl" data-a="say" data-x="${w[0]}"><span class="ar">${w[0]}</span><span><b>${w[2]}</b><small>${w[1]}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}${s2open()&&plOf(w)?` · pl. <bdi class="ar">${plOf(w).pl}</bdi>`:''}${vbOf(w)?` · <bdi class="ar">${vbOf(w).pr}</bdi>`:''}</small></span><i class="dots" aria-label="${b} of 5">${[1,2,3,4,5].map(n=>`<s class="${n<=b?'f':''}"></s>`).join('')}</i></button>`}).join('')||'<p class="empty">No matches.</p>'}</div></section>
- <section><h2>Add your own words</h2><p class="lead">For later stages or words from your reading. One per line: <code>Arabic | transliteration | English</code>. They join your reviews.</p>
- <textarea id="imp" rows="4" class="ar-in" placeholder="سِفَارَة | sifāra | embassy"></textarea><div class="row" style="margin-top:10px"><button class="btn" data-a="import">Add words</button>${P.cw.length?`<span class="empty" style="margin:0;align-self:center">${P.cw.length} of your own so far.</span>`:''}</div></section>
+ <div class="filters"><input type="search" id="wq" placeholder="Search Arabic or English" value="${(P.wq||'').replace(/"/g,'&quot;')}" aria-label="Search words"><select id="wg" aria-label="Group"><option value="">All groups</option>${[...new Set(KKEYS().filter(k=>k[0]==='K').map(k=>kw(k)[5])),...(P.cw.some(Boolean)?['Your words']:[]),...(KKEYS().some(leech)?['Leeches']:[])].map(x=>`<option${x===g?' selected':''}>${x}</option>`).join('')}</select></div>
+ <div class="wlist">${list.map(k=>{const w=kw(k),b=box(k);return`<button class="wl" data-a="say" data-x="${w[0]}"><span class="ar">${w[0]}</span><span><b>${w[2]}</b><small>${w[1]}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}${s2open()&&plOf(w)?` · pl. <bdi class="ar">${plOf(w).pl}</bdi>`:''}${vbOf(w)?` · <bdi class="ar">${vbOf(w).pr}</bdi>`:''}${vKind(w)?` · <span class="lch" style="color:#93C5FD">${VKN[vKind(w)][0].toLowerCase()}</span>`:''}${leech(k)?' · <span class="lch">Leech</span>':''}${noteOf(k)?`<br>Hook: ${esc(noteOf(k))}`:''}</small></span><i class="dots" aria-label="box ${b} of ${MAXB}">${[1,2,3,4,5].map(n=>`<s class="${n<=b?'f':''}"></s>`).join('')}</i></button>`}).join('')||'<p class="empty">No matches.</p>'}</div></section>
+ <section><h2>Add your own words</h2><p class="lead">For later stages or words from your reading. One per line: <code>Arabic | transliteration | English</code>, and optionally <code>| m</code> or <code>| f</code> for gender. They join your reviews and sync by their Arabic, so words added on phone and laptop both survive.</p>
+ <textarea id="imp" rows="4" class="ar-in" placeholder="سِفَارَة | sifāra | embassy"></textarea><div class="row" style="margin-top:10px"><button class="btn" data-a="import">Add words</button>${P.cw.some(Boolean)?`<span class="empty" style="margin:0;align-self:center">${P.cw.filter(Boolean).length} of your own so far.</span>`:''}</div>
+ ${P.cw.some(Boolean)?`<div class="tbl cwl" style="margin-top:14px">${P.cw.map((w,i)=>w?`<div><span class="ar">${esc(w[0])}</span><span>${esc(w[2])}<small> · ${esc(w[1]||'')}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}</small></span><button class="btn ghost sm" data-a="cwedit" data-i="${i}">Edit</button></div>`:'').join('')}</div>`:''}</section>
  ${footHTML()}</div></main>`;
  const s=$('#wq');s.addEventListener('input',()=>{P.wq=s.value;clearTimeout(s._t);s._t=setTimeout(()=>{const pos=s.selectionStart;words();const n=$('#wq');n.focus();n.setSelectionRange(pos,pos)},250)});
  $('#wg').addEventListener('change',e=>{P.wg=e.target.value;words()})}
-function importWords(){const t=$('#imp').value,added=[];for(const line of t.split('\n')){const p=line.split('|').map(s=>s.trim());if(p.length>=3&&p[0]&&p[2]&&!KI[p[0]]&&!P.cw.some(w=>w[0]===p[0])){const w=[p[0],p[1],p[2],'n','', 'Your words'];P.cw.push(w);added.push(w)}}
+function cwEdit(i){const w=P.cw[i];if(!w)return;ovOpen(`<h2>Edit your word</h2><p class="ar" style="font-size:30px;margin:6px 0">${esc(w[0])}</p>
+ <label class="fl">Transliteration<input id="cwt" class="fsel" value="${esc(w[1]||'')}"></label><label class="fl">English<input id="cwe" class="fsel" value="${esc(w[2]||'')}"></label>
+ <label class="fl">Gender<select id="cwg" class="fsel">${[['','Not a noun / not set'],['m','Masculine'],['f','Feminine']].map(([v,t])=>`<option value="${v}"${(w[4]||'')===v?' selected':''}>${t}</option>`).join('')}</select></label>
+ <div class="row" style="margin-top:14px"><button class="btn" data-a="cwsave" data-i="${i}">Save</button><button class="btn ghost" data-a="cwdel" data-i="${i}">Delete word</button></div>`)}
+function cwSave(i){const w=P.cw[i];if(!w)return;const e=$('#cwe').value.trim();if(!e)return toast('The English can’t be empty.');P.cw[i]=[w[0],$('#cwt').value.trim(),e,w[4]!==$('#cwg').value&&$('#cwg').value?'n':w[3]||'n',$('#cwg').value,w[5]||'Your words',{t:Date.now()}];save();$('.ov.st')?.remove();words();toast('Saved.')}
+function cwDel(i){const w=P.cw[i];if(!w)return;P.cwdel=P.cwdel||{};P.cwdel[w[0]]=Date.now();P.cw[i]=null;delete P.items['C:'+i];if(P.notes)delete P.notes['C:'+i];save();$('.ov.st')?.remove();words();toast('Deleted on every device once it syncs.')}
+function importWords(){const t=$('#imp').value,added=[];for(const line of t.split('\n')){const p=line.split('|').map(s=>s.trim());if(p.length>=3&&p[0]&&p[2]&&KI[p[0]]==null&&!P.cw.some(w=>w&&w[0]===p[0])){const g=/^f/i.test(p[3]||'')?'f':/^m/i.test(p[3]||'')?'m':'';const w=[p[0],p[1],p[2],'n',g,'Your words',{t:Date.now()}];P.cw.push(w);if(P.cwdel)delete P.cwdel[p[0]];added.push(w)}}
  save();words();toast(added.length?`Added ${added.length} word${added.length>1?'s':''}. They’ll appear in your next review.`:'Nothing added. Use: Arabic | transliteration | English')}
 
-function grammar(){view='home';const cats=GACT().map(t=>[t,P.ty[GCAT[t]]]),gd=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).d<=Date.now()).length,gm=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).w>0).length;
+function grammar(){view='home';const cats=GACT().map(t=>[t,P.ty[GCAT[t]]]),gd=capped(GTYPES.flatMap(gKeys).filter(k=>isDue(R(k)))).length,gm=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).w>0).length;
  const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="gmix">Grammar test</button><span class="next">${gd?`${gd} grammar items due. The test puts them first, then mixes every rule.`:'A mixed test across every rule you have open. A short rule card appears the first time you meet each one.'}</span></div>`;
  app.innerHTML=band('Grammar','قَوَاعِد',`Qawāʿid, the Stage ${s2open()?'1 and 2':'1'} rules, tested. Each drill opens with a one-screen rule the first time, then it is all questions.`,[[gd,'due'],[gm,'to fix'],...cats.filter(c=>c[1]).slice(0,2).map(([t,[r,n]])=>[Math.round(r/n*100)+'%',GCAT[t].toLowerCase()])],cta)+
  `<main><div class="wrap"><section><h2>Drills</h2><p class="lead">One rule at a time. Questions come back until they stick.</p>${modeCards([
@@ -1674,7 +1040,11 @@ function tests(){view='home';const gates=P.gates||[],hist=P.hist.filter(h=>['wee
  ['exam','Letters mock exam','25 questions on the alphabet, graded like a degree.','اِمْتِحَان',P.best.exam?`Best: ${P.best.exam}%`:'']])}</section>
  <section class="two"><div><h2>Score log</h2>${hist.length?`<div class="tbl">${hist.map(h=>`<div><span>${fmtDate(h.t)}</span><span>${LABEL[h.m]||h.m}</span><b>${h.m==='read'?h.r+' read':h.s+'%'}</b></div>`).join('')}</div>`:'<p class="empty">Checkpoint scores collect here with dates.</p>'}</div>
  <div><h2>Gate attempts</h2>${gates.length?`<div class="tbl">${gates.slice(-8).reverse().map(g=>`<div><span>${fmtDate(g.t)}</span><span>${g.s===2?`Stage 2: grammar ${g.a[1]}%`:`Read ${g.a[0]} at ${g.a[1]}%`}, recall ${g.b}%</span><b class="${g.pass?'y':'n'}">${g.pass?'Pass':'Not yet'}</b></div>`).join('')}</div>`:'<p class="empty">No attempts yet. Take it when speed reading is near 20 and you know most of the 150 words.</p>'}
- <h2 style="margin-top:28px">Pause week</h2><p class="lead">Exams or deadlines? Pause this week: your streak holds and Today drops to word reviews only.</p><button class="btn ghost" data-a="pause">${paused()?'Unpause this week':'Pause this week'}</button></div></section>${footHTML()}</div></main>`}
+ <h2 style="margin-top:28px">Pause week</h2><p class="lead">Exams or deadlines? <b>Pause</b> this week: your streak holds and Today drops to word reviews only. <b>Freeze</b> goes further: nothing comes due until Monday, and when the freeze ends every review date moves forward by the time it lasted, so you come back to the queue you left instead of a backlog.</p>
+ ${frozen()?`<p class="empty" style="margin:0 0 10px">Frozen since ${fmtDate(P.frz.s)}. Reviews resume on ${fmtDate(wkEnd(P.frz.w))}.</p>`:''}<div class="row"><button class="btn ghost" data-a="pause">${paused()?'Unpause this week':'Pause this week'}</button><button class="btn ghost" data-a="freeze">${frozen()?'End the freeze now':'Freeze this week'}</button></div>
+ <h2 style="margin-top:28px">Daily review limit</h2><p class="lead">Caps how many due reviews Harf asks for in a day. The most overdue and weakest come first; the rest wait for tomorrow. New items are not counted.</p>
+ <div class="row" style="align-items:center"><select id="rcap" class="fsel" aria-label="Daily review limit">${[0,50,80,120,200].map(n=>`<option value="${n}"${+((P.pref||{}).cap||0)===n?' selected':''}>${n?n+' a day':'No limit'}</option>`).join('')}</select>${(P.pref||{}).cap?`<span class="empty" style="margin:0">${(P.rv||{})[day()]||0} done today.</span>`:''}</div></div></section>${footHTML()}</div></main>`;
+ $('#rcap').addEventListener('change',e=>{P.pref=P.pref||{};P.pref.cap=+e.target.value;P.pref.t=Date.now();save();tests();toast(P.pref.cap?`Reviews capped at ${P.pref.cap} a day.`:'No daily review limit.')})}
 function footHTML(){return`<div class="foot"><span>Letter recordings by Ruaa Ghareeb, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, via <a href="https://commons.wikimedia.org/wiki/Category:Arabic_pronunciation">Wikimedia Commons</a>; trimmed and re-encoded.${WAUD_CREDIT} Other audio uses your device’s text-to-speech voice.</span></div>`}
 
 function letterCard(l){const f=forms(l),w=W.find(x=>x[0].includes(l.c));
@@ -1687,7 +1057,7 @@ const INTRO_X=[['ة','tāʾ marbūṭa: word-final "a"'],['ى','alif maqṣūra:
 function quiz(){view='quiz';clearTimeout(timerQ);const q=S.qs[S.i];S.done=false;
  const prog=S.timed?`<span class="clock" id="clock">${Math.max(0,Math.ceil((S.end-Date.now())/1000))}s</span><span class="grow"></span><span>${S.right} correct</span>`:`<div class="bar"><i style="width:${S.i/S.qs.length*100}%"></i></div><span>${S.i+1}/${S.qs.length}</span>`;
  const head=`<main class="qz">${QBG}<div class="top"><button class="btn ghost" data-a="home">Close</button>${prog}<span class="lchip-slot">${lchip()}</span></div><div class="card">`;
- if(q.intro==='K'){const w=kw(q.k);app.innerHTML=head+`<p class="prompt">New word. Take it in, then you'll be tested.</p><div class="meta"><p class="word ar">${w[0]}</p><b>${w[2]}</b><p>${w[1]}${w[4]?' · '+(w[4]==='f'?'feminine':'masculine'):''}${w[5]&&w[5]!=='Your words'?' · '+w[5]:''}</p>${(s2open()||vbOf(w))&&kInfo(w)?`<p class="why">${kInfo(w)}</p>`:''}${rootLine(w[0])?`<p>${rootLine(w[0])}</p>`:''}<button class="say" data-a="say" data-x="${w[0]}">Hear it</button></div><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:18px">Got it, test me</button></div></main>`;if(!listenOff())say(w[0]);return}
+ if(q.intro==='K'){const w=kw(q.k);app.innerHTML=head+`<p class="prompt">New word. Take it in, then you'll be tested.</p><div class="meta"><p class="word ar">${w[0]}</p><b>${w[2]}</b><p>${w[1]}${w[4]?' · '+(w[4]==='f'?'feminine':'masculine'):''}${w[5]&&w[5]!=='Your words'?' · '+w[5]:''}</p>${(s2open()||vbOf(w))&&kInfo(w)?`<p class="why">${kInfo(w)}</p>`:''}${rootLine(w[0])?`<p>${rootLine(w[0])}</p>`:''}${q.k[0]==='K'&&fsOf(w)?`<p class="ar" style="font-size:24px;margin:10px 0 2px">${fsOf(w)[0].replace('___',`<span class="gap hl">${w[0].replace(/ـ/g,'')}</span>`)}</p><p class="why">${fsOf(w)[1]} Little words like this are tested inside sentences.</p>`:''}<button class="say" data-a="say" data-x="${w[0]}">Hear it</button></div><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:18px">Got it, test me</button></div></main>`;if(!listenOff())say(w[0]);return}
  if(q.intro==='G'){P.seen['G'+q.t]=1;save();app.innerHTML=head+`<p class="prompt">New rule</p><h2>${GRULE[q.t][0]}</h2><p class="rule">${GRULE[q.t][1]}</p><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:12px">Got it, test me</button></div></main>`;return}
  if(q.intro==='L'){app.innerHTML=head+`<p class="prompt">New letter. Take it in, then you'll be tested.</p>${letterCard(q.l)}<button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:12px">Got it, test me</button></div></main>`;return}
  if(q.intro==='V'){P.seen.vow=1;save();app.innerHTML=head+`<h2>Vowel marks</h2><p>Arabic writes short vowels as small marks above or below a letter. Beginner texts show them; news mostly leaves them out, so learn them now and you can sound out any vowelled word.</p>
@@ -1712,8 +1082,13 @@ function answer(i){const q=S.qs[S.i];if(S.done||!q||q.intro)return;S.done=true;c
  if(S.timed){timerQ=setTimeout(nextQ,ok?300:1200);return}
  if(!ok)S.qs.splice(Math.min(S.i+3,S.qs.length),0,q.re());
  const pl=!ok&&q.optL&&q.optL[i]&&q.optL[i].c?q.optL[i]:null;
- $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?'Correct':'Not quite'}</span><span>${q.after}</span>${pl?`<span class="why">You picked <span class="ar" style="font-size:22px">${pl.c}</span> ${pl.n}, sound “${pl.s}”.</span>`:''}${!ok&&q.why?`<span class="why">${q.why}</span>`:''}${!ok?'<span class="why">It will come back in a few questions.</span>':''}<button class="say" data-a="say" data-x="${q.sayx}">Hear it</button><button class="btn" data-a="next" id="nx">Next</button>`;
- if(ok)timerQ=setTimeout(nextQ,q.word||q.type==='x'||q.type==='sun'?2200:1100)}
+ $('#fb').innerHTML=`<span class="${ok?'y':'n'}">${ok?'Correct':'Not quite'}</span><span>${q.after}</span>${pl?`<span class="why">You picked <span class="ar" style="font-size:22px">${pl.c}</span> ${pl.n}, sound “${pl.s}”.</span>`:''}${!ok&&q.why?`<span class="why">${q.why}</span>`:''}${!ok?'<span class="why">It will come back in a few questions.</span>':''}${hookHTML(q,ok)}<button class="say" data-a="say" data-x="${q.sayx}">Hear it</button><button class="btn" data-a="next" id="nx">Next</button>`;
+ if(ok)timerQ=setTimeout(nextQ,noteOf(q.k)?3200:q.word||q.type==='x'||q.type==='sun'?2200:1100)}
+// Your memory hook under the answer; on a miss of a leech, a box to write or change it.
+function saveHook(){const q=S&&S.qs[S.i],i=$('#mnem');if(!q||!i)return;setNote(q.k,i.value);toast(i.value.trim()?'Memory hook saved. It shows whenever this comes up.':'Memory hook removed.')}
+function hookHTML(q,ok){if(!q.k||q.noGrade)return'';const n=noteOf(q.k),lc=leech(q.k);
+ if(!ok&&lc)return`<span class="hook"><b class="pill amber">Leech</b> Missed ${R(q.k).w} times. Write a memory hook in your own words: a sound-alike, a picture, a sentence. It shows every time this comes up.<span class="row"><input id="mnem" maxlength="200" value="${esc(n)}" placeholder="e.g. qad sounds like ‘could’: qad + past = already"><button class="btn ghost" data-a="mnem">Save</button></span></span>`;
+ return n?`<span class="hook"><b>Your hook:</b> ${esc(n)}</span>`:''}
 function nextQ(){if(view!=='quiz')return;clearTimeout(timerQ);S.i++;
  if(S.timed){if(Date.now()>=S.end)return summary();if(S.i>=S.qs.length)S.qs.push(S.gen());return quiz()}
  if(S.i<S.qs.length)return quiz();summary()}
@@ -1760,7 +1135,9 @@ function showLetter(c){const o=document.createElement('div');o.className='ov';o.
 let resetArm=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
  ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>answer(i),remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
-  sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w])delete P.pause[w];else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
+  sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w]){delete P.pause[w];thaw(Date.now())}else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
+  mnem:saveHook,cwedit:()=>cwEdit(+b.dataset.i),cwsave:()=>cwSave(+b.dataset.i),cwdel:()=>cwDel(+b.dataset.i),
+  freeze:()=>{if(frozen()){thaw(Date.now());home();return toast('Freeze ended. Review dates moved forward by the frozen time.')}const w=weekKey(),now=Date.now();P.pause=P.pause||{};P.pause[w]=1;P.frz={s:now,w,m:now};save();home();toast('Frozen until Monday. Your streak holds and nothing comes due.')},
   reveal,selfok:()=>selfGrade(true),selfmiss:()=>selfGrade(false),selftog:()=>{P.pref=P.pref||{};P.pref.self=!P.pref.self;P.pref.t=Date.now();save();home();toast(P.pref.self?'Self-grade recall is on for Recall and Roots.':'Back to multiple choice.')},
   syncon:()=>{const t=($('#tok').value||'').trim();if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t))return toast('That does not look like a GitHub token. It should start with github_pat_.');gTok=t;lsSet(GK,t);setSync('Connecting to GitHub…');initSync().then(home)},
   syncoff:()=>{gTok='';gId='';ref=null;lsSet(GK,'');lsSet(GI,'');setSync('Sync is off. Progress is saved on this device only.');home()},
@@ -1769,6 +1146,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   reset:()=>{if(Date.now()-resetArm<4000){P=blank();initU();save();if(ref)flush();home();toast('Progress reset')}else{resetArm=Date.now();b.textContent='Tap again to erase everything'}}
  })[a]?.()});
 document.addEventListener('keydown',e=>{if(view!=='quiz'||$('.ov'))return;const q=S.qs[S.i];
+ if(e.target&&e.target.closest&&e.target.closest('input,textarea,select')){if(e.key==='Enter'&&e.target.id==='mnem'){e.preventDefault();saveHook()}return}
  if(q&&q.selfMode&&!S.done){if(!q.shown&&(e.key==='Enter'||e.key===' ')){e.preventDefault();reveal()}else if(q.shown&&e.key==='1')selfGrade(true);else if(q.shown&&e.key==='2')selfGrade(false);return}
  if(q&&!q.intro&&!S.done&&e.key>='1'&&e.key<='4'&&+e.key<=q.opts.length)answer(+e.key-1);
  else if((e.key==='Enter'||e.key===' ')&&$('#nx')){e.preventDefault();nextQ()}});
