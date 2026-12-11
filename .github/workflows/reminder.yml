@@ -1,0 +1,57 @@
+# Daily study reminder for Harf.
+# Runs hourly. Reads harf-push.json (subscriptions, hour, time zone) and harf-progress.json from the owner's sync gist,
+# and sends one Web Push a day at the chosen hour unless something was studied that day.
+# Needs two repository secrets: HARF_GIST_ID and VAPID_PRIVATE_KEY (see README, "Daily reminder").
+name: Daily reminder
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Send a test notification now'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: reminder
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Decide
+        id: d
+        env:
+          GIST_ID: ${{ secrets.HARF_GIST_ID }}
+          OWNER: ${{ github.repository_owner }}
+          FORCE: ${{ inputs.force }}
+        run: node .github/scripts/reminder.mjs decide
+      - name: Already sent today?
+        if: steps.d.outputs.send == 'true'
+        id: c
+        uses: actions/cache/restore@v4
+        with:
+          path: .sent
+          key: harf-reminder-${{ steps.d.outputs.date }}
+      - name: Send
+        if: steps.d.outputs.send == 'true' && (steps.c.outputs.cache-hit != 'true' || inputs.force)
+        env:
+          GIST_ID: ${{ secrets.HARF_GIST_ID }}
+          OWNER: ${{ github.repository_owner }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+        run: |
+          npm i --no-save --silent web-push@3
+          node .github/scripts/reminder.mjs send
+          echo sent > .sent
+      - name: Remember it was sent
+        if: steps.d.outputs.send == 'true' && steps.c.outputs.cache-hit != 'true' && !inputs.force
+        uses: actions/cache/save@v4
+        with:
+          path: .sent
+          key: harf-reminder-${{ steps.d.outputs.date }}
