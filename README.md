@@ -24,3 +24,9 @@ Homographs (e.g. qabla/qabila, ʿām/ʿāmm, dhahab/dhahaba) were split by hand.
 - More word recordings, from Lingua Libre via Wikimedia Commons, re-encoded: Al-jahbaḏ (`kitab.mp3`, CC BY 4.0), AdrianAbdulBaha (`walad.mp3`, `fil.mp3`, CC BY-SA 4.0), AlNatiq (`bint.mp3`, `islam.mp3`, CC0), Khalil.rantissi (`nur.mp3`, CC BY-SA 4.0), Fjmustak (`dayf.mp3`, `al-umam-al-muttahida.mp3`, CC BY-SA 4.0), Zinou2go (`khubz.mp3`, CC BY-SA 3.0). The CC BY-SA adaptations stay under the same licences.
 - Fonts: Plus Jakarta Sans and IBM Plex Sans Arabic, SIL Open Font License 1.1, self-hosted in `fonts/`.
 - Other audio uses the device's own text-to-speech voice.
+
+## Daily reminder
+
+Harf can send one push notification a day at a chosen hour, skipped on days you have already studied. There's no server: a GitHub Actions job (`.github/workflows/reminder.yml`) runs hourly. It reads `harf-push.json` (saved by the app when you turn reminders on in the Sync tab) and `harf-progress.json` from the sync gist, and sends with Web Push.
+
+One-time setup: add two repository secrets (Settings → Secrets and variables → Actions): `HARF_GIST_ID` (shown in the Sync tab) and `VAPID_PRIVATE_KEY` (the private half of the key pair whose public half is `VAPID_PUB` in `index.html`). On iPhone, reminders only work from the Home Screen app (iOS 16.4+).

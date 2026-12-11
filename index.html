@@ -1543,6 +1543,32 @@ const EMBLEM='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
 function navHTML(){return`<div class="appbar"><nav class="tabs" aria-label="Sections"><span class="brand"><i class="emb">${EMBLEM}</i>Harf <span class="ar">حرف</span></span><span class="tablist">${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}</button>`).join('')}</span></nav></div>`}
 function go(s){sec=s;try{history.replaceState(null,'','#'+s)}catch(e){}home();window.scrollTo(0,0)}
 const TOKEN_URL='https://github.com/settings/personal-access-tokens/new?name=Harf+sync&description=Lets+the+Harf+Arabic+app+save+your+progress+to+a+secret+gist.&expires_in=none&gists=write';
+/* ---------- daily reminder (Web Push) ----------
+   The phone subscribes with the VAPID public key below and saves the subscription, reminder hour and time zone to
+   harf-push.json in the sync gist. A GitHub Actions job (.github/workflows/reminder.yml) runs hourly, reads that file and
+   harf-progress.json, and sends one push a day at the chosen hour unless the day's routine is already started. */
+const VAPID_PUB='BEJ5gYZ-KbM_az1Y7cONEx1avssyzS6vKy1CgRWTk_dvLJPmEMIbwyXwW8OvZKoL9Pgb0NPvr8IFBm2JEEjX4JM',PF='harf-push.json',RK='harf-remind';
+const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const remind=()=>{try{return JSON.parse(lsGet(RK)||'{}')}catch(e){return{}}};
+function remindHTML(){const r=remind(),ios=/iPhone|iPad/.test(navigator.userAgent),inst=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+ let body;
+ if(!gTok)body='<p class="lead">Reminders need sync. Turn on sync first: the reminder job reads your sync gist to see if you have already studied today.</p>';
+ else if(ios&&!inst)body='<p class="lead">On iPhone, notifications only work in the Home Screen app. Open Harf from your Home Screen, then come back here.</p>';
+ else if(!pushOK())body='<p class="lead">This browser cannot receive push notifications.</p>';
+ else body=`<p class="lead">One notification a day at the time you pick, skipped if you have already studied that day.</p><div class="row"><select id="rhour" style="font:inherit;padding:10px;border-radius:10px;background:var(--card);color:var(--ink);border:1px solid var(--line)">${Array.from({length:18},(_,i)=>i+6).map(h=>`<option value="${h}"${(r.hour||19)===h?' selected':''}>${String(h).padStart(2,'0')}:00</option>`).join('')}</select>${r.on?'<button class="btn" data-a="remindon">Save time</button><button class="btn ghost" data-a="remindoff">Turn off</button>':'<button class="btn sun" data-a="remindon">Turn on reminders</button>'}</div>${r.on?`<p class="empty">On for ${String(r.hour).padStart(2,'0')}:00 on this device.</p>`:''}${gId?`<p class="empty">One-time setup on GitHub: your gist ID is <code id="gidc">${gId}</code> <button class="say" data-a="copygid">Copy</button></p>`:''}`;
+ return`<h2 style="margin-top:28px">Daily reminder</h2>${body}`}
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+async function pushFile(){const g=await gh('/gists/'+gId),f=g.files&&g.files[PF];try{return f?JSON.parse(f.content):{subs:[]}}catch(e){return{subs:[]}}}
+async function remindOn(){try{const hour=+($('#rhour')||{}).value||19;
+  if(await Notification.requestPermission()!=='granted')return toast('Notifications are blocked. Allow them for Harf in Settings, then try again.');
+  const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUB)});
+  const d=await pushFile(),js=sub.toJSON();d.subs=(d.subs||[]).filter(x=>x.dev!==DEV&&x.sub.endpoint!==js.endpoint);d.subs.push({dev:DEV,sub:js,t:Date.now()});
+  d.hour=hour;d.tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  await gh('/gists/'+gId,{method:'PATCH',body:JSON.stringify({files:{[PF]:{content:JSON.stringify(d)}}})});
+  lsSet(RK,JSON.stringify({on:1,hour}));toast(`Reminder set for ${String(hour).padStart(2,'0')}:00.`);home()}catch(e){toast('Could not turn on reminders: '+(e.message||e))}}
+async function remindOff(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe();
+  const d=await pushFile();d.subs=(d.subs||[]).filter(x=>x.dev!==DEV);await gh('/gists/'+gId,{method:'PATCH',body:JSON.stringify({files:{[PF]:{content:JSON.stringify(d)}}})});
+  lsSet(RK,'');toast('Reminders are off on this device.');home()}catch(e){toast('Could not turn off reminders: '+(e.message||e))}}
 function syncPage(){view='home';const on=!!gTok;
  app.innerHTML=band('Sync and backup','حفظ',on?'Sync is on for this device.':'Your progress is saved on this device. Turn on sync to use the same progress on phone and laptop.',[[on?'On':'Off','Sync'],[Object.keys(P.items).length,'Items tracked'],[navigator.onLine?'Online':'Offline','Network']],'')+
  `<main><div class="wrap"><section class="two"><div><h2>Sync between devices</h2>
@@ -1552,7 +1578,7 @@ function syncPage(){view='home';const on=!!gTok;
  <input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" style="width:100%;font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line,#ccd);background:var(--card);color:var(--ink)"><div class="row" style="margin-top:10px"><button class="btn sun" data-a="syncon">Turn on sync</button></div><p class="empty sync-msg">${syncMsg}</p>`}
  </div><div><h2>Backup file</h2><p class="lead">Download your progress as a file, or load one. Loading merges it with what is here, so nothing is lost.</p>
  <div class="row"><button class="btn" data-a="export">Download progress</button><button class="btn ghost" data-a="importfile">Load a progress file</button></div><input id="impf" type="file" accept=".json,application/json" hidden>
- <h2 style="margin-top:28px">Install as an app</h2><p class="lead"><b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>.<br><b>Android:</b> in Chrome, tap ⋮ then <b>Install app</b>.<br><b>Laptop:</b> in Chrome or Edge, click the install icon at the right of the address bar.<br>It then works offline.</p>
+ ${remindHTML()}<h2 style="margin-top:28px">Install as an app</h2><p class="lead"><b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>.<br><b>Android:</b> in Chrome, tap ⋮ then <b>Install app</b>.<br><b>Laptop:</b> in Chrome or Edge, click the install icon at the right of the address bar.<br>It then works offline.</p>
  <h2 style="margin-top:28px">Voice</h2><p class="lead">Letters and 31 words use native recordings. Everything else uses your device’s Arabic voice: ${voice()?`<b>${voice().name}</b>.`:'<b>none found</b>. On iPhone add one in Settings, Accessibility, Spoken Content, Voices, Arabic. On Windows add Arabic speech in Settings, Time and language, Speech.'}</p></div></section>${footHTML()}</div></main>`;
  const f=$('#impf');if(f)f.onchange=()=>{const file=f.files[0];if(file)file.text().then(importProgress)}}
 function home(){clearTimeout(timerQ);clearInterval(tick);({today,letters,words,grammar,tests,sync:syncPage}[sec]||today)()}
@@ -1729,7 +1755,7 @@ function showLetter(c){const o=document.createElement('div');o.className='ov';o.
 /* ---------- events ---------- */
 let resetArm=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
- ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>answer(i),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
+ ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>answer(i),remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
   sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w])delete P.pause[w];else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
   reveal,selfok:()=>selfGrade(true),selfmiss:()=>selfGrade(false),selftog:()=>{P.pref=P.pref||{};P.pref.self=!P.pref.self;P.pref.t=Date.now();save();home();toast(P.pref.self?'Self-grade recall is on for Recall and Roots.':'Back to multiple choice.')},
   syncon:()=>{const t=($('#tok').value||'').trim();if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t))return toast('That does not look like a GitHub token. It should start with github_pat_.');gTok=t;lsSet(GK,t);setSync('Connecting to GitHub…');initSync().then(home)},

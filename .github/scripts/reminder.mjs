@@ -1,0 +1,24 @@
+// Harf daily reminder. `decide` writes send/date to GITHUB_OUTPUT; `send` pushes to every saved subscription.
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+const VAPID_PUB='BEJ5gYZ-KbM_az1Y7cONEx1avssyzS6vKy1CgRWTk_dvLJPmEMIbwyXwW8OvZKoL9Pgb0NPvr8IFBm2JEEjX4JM';
+const {GIST_ID,OWNER,FORCE}=process.env,mode=process.argv[2];
+const out=(k,v)=>process.env.GITHUB_OUTPUT&&fs.appendFileSync(process.env.GITHUB_OUTPUT,`${k}=${v}\n`);
+if(!GIST_ID){console.log('HARF_GIST_ID secret not set; nothing to do.');out('send','false');process.exit(0)}
+const raw=f=>fetch(`https://gist.githubusercontent.com/${OWNER}/${GIST_ID}/raw/${f}?t=${Date.now()}`,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+const push=await raw('harf-push.json');
+if(!push||!push.subs||!push.subs.length){console.log('No reminder subscriptions saved yet.');out('send','false');process.exit(0)}
+const tz=push.tz||'Europe/London',hour=push.hour??19,now=new Date();
+const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now).map(p=>[p.type,p.value]));
+const date=`${parts.year}-${parts.month}-${parts.day}`,h=+parts.hour;
+const P=await raw('harf-progress.json')||{};
+const studied=!!(P.done&&P.done[date]&&Object.keys(P.done[date]).length);
+const due=Object.values(P.items||{}).filter(r=>r&&r.d&&r.d<=now.getTime()).length;
+if(mode==='decide'){const send=FORCE==='true'||(h>=hour&&!studied);console.log({date,localHour:h,hour,studied,due,send});out('send',send);out('date',date);process.exit(0)}
+const webpush=createRequire(process.cwd()+'/')('web-push');
+webpush.setVapidDetails('https://samwilliams2502.github.io/harf-arabic/',VAPID_PUB,process.env.VAPID_PRIVATE_KEY);
+const st=P.streak&&P.streak.n||0;
+const body=due?`${due} review${due>1?'s are':' is'} waiting. About 15 minutes keeps them fresh.`:st>1?`Keep your ${st}-day streak going with one letters test.`:'Fifteen minutes of Arabic today: one letters test.';
+const msg=JSON.stringify({title:'Harf · time for Arabic',body,url:'./'});
+let ok=0;for(const s of push.subs){try{await webpush.sendNotification(s.sub,msg,{TTL:6*3600});ok++}catch(e){console.log('push failed',e.statusCode,(e.body||'').slice(0,120))}}
+console.log(`sent to ${ok}/${push.subs.length}`);if(!ok)process.exit(1);

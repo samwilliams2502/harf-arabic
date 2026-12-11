@@ -1,5 +1,5 @@
 // Harf service worker. Bump VERSION on every deploy so phones and laptops pick up the new files.
-const VERSION='harf-v18';
+const VERSION='harf-v19';
 const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','fonts/fonts.css','fonts/IBMPlexSansArabic-400-arabic.woff2','fonts/IBMPlexSansArabic-500-arabic.woff2','fonts/IBMPlexSansArabic-600-arabic.woff2','fonts/IBMPlexSansArabic-700-arabic.woff2','fonts/PlusJakartaSans-400-700-latin.woff2','fonts/PlusJakartaSans-400-700-latin-ext.woff2',
   'audio-words/aalam.mp3',
   'audio-words/kitab.mp3',
@@ -99,3 +99,9 @@ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method
   // Audio and icons: cache first.
   e.respondWith(caches.match(r,{ignoreSearch:true}).then(hit=>hit||fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(VERSION).then(c=>c.put(r,cp))}return res})));
 });
+
+// Daily reminder pushes, sent by .github/workflows/reminder.yml
+self.addEventListener('push',e=>{let d={};try{d=e.data?e.data.json():{}}catch(x){d={body:e.data&&e.data.text()}}
+ e.waitUntil(self.registration.showNotification(d.title||'Harf',{body:d.body||'Time for your Arabic.',icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:'harf-daily',data:{url:d.url||'./'}}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();const url=new URL((e.notification.data||{}).url||'./',self.registration.scope).href;
+ e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if(c.url.startsWith(self.registration.scope)&&'focus' in c)return c.focus()}return clients.openWindow(url)}))});
