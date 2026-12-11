@@ -1,6 +1,6 @@
 # Harf Arabic
 
-A test-first Arabic trainer (alphabet, vowels, words, Stage 1 grammar, gate tests). It is a Progressive Web App: one `index.html`, installable on phone and laptop, and it works offline once opened.
+A test-first Arabic trainer (alphabet, vowels, words, Stage 1 grammar, gate tests). It is a Progressive Web App: `index.html` (the app) plus `data.js` (the word lists and drill content), installable on phone and laptop, and it works offline once opened.
 
 ## Where progress lives
 - On each device, in the browser's `localStorage` (key `harf-progress-v1`).
@@ -13,7 +13,7 @@ A test-first Arabic trainer (alphabet, vowels, words, Stage 1 grammar, gate test
 - Laptop: Chrome or Edge, install icon in the address bar.
 
 ## Word order (frequency)
-Words are taught in frequency order (`KORD` in `index.html`). Each word's score is the geometric mean of its count per million in two free MSA sources, summing its common forms (al-, wa-, bi-, li-, fa-, attached pronouns, plural, verb person forms):
+Words are taught in frequency order (`KORD` in `data.js`). Each word's score is the geometric mean of its count per million in two free MSA sources, summing its common forms (al-, wa-, bi-, li-, fa-, attached pronouns, plural, verb person forms):
 - [CAMeL Arabic Frequency Lists](https://github.com/CAMeL-Lab/Camel_Arabic_Frequency_Lists), MSA list (12.6B words; Khalifa et al. 2021).
 - [SANAD](https://huggingface.co/datasets/arbml/SANAD) news corpus (AlKhaleej, AlArabiya, Akhbarona; about 35M words), counted for this app.
 Homographs (e.g. qabla/qabila, ʿām/ʿāmm, dhahab/dhahaba) were split by hand. Stage 1 (276) = the commonest ~100 function words, then the commonest content words, with 56 everyday conversation words (greetings, family, food, daily verbs) spread through it because a news-weighted count ranks them low; Stage 2 = the next 263; Stage 3 = the rest.

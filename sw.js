@@ -1,6 +1,6 @@
 // Harf service worker. Bump VERSION on every deploy so phones and laptops pick up the new files.
-const VERSION='harf-v19';
-const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','fonts/fonts.css','fonts/IBMPlexSansArabic-400-arabic.woff2','fonts/IBMPlexSansArabic-500-arabic.woff2','fonts/IBMPlexSansArabic-600-arabic.woff2','fonts/IBMPlexSansArabic-700-arabic.woff2','fonts/PlusJakartaSans-400-700-latin.woff2','fonts/PlusJakartaSans-400-700-latin-ext.woff2',
+const VERSION='harf-v20';
+const CORE=['./','index.html','data.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','fonts/fonts.css','fonts/IBMPlexSansArabic-400-arabic.woff2','fonts/IBMPlexSansArabic-500-arabic.woff2','fonts/IBMPlexSansArabic-600-arabic.woff2','fonts/IBMPlexSansArabic-700-arabic.woff2','fonts/PlusJakartaSans-400-700-latin.woff2','fonts/PlusJakartaSans-400-700-latin-ext.woff2',
   'audio-words/aalam.mp3',
   'audio-words/kitab.mp3',
   'audio-words/walad.mp3',
@@ -91,6 +91,9 @@ self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method
   // The page itself: network first so updates show up, cache when offline.
   if(r.mode==='navigate'||u.pathname.endsWith('/index.html')){
     e.respondWith(fetch(r,{cache:'no-store'}).then(res=>{const cp=res.clone();caches.open(VERSION).then(c=>c.put('index.html',cp));return res}).catch(()=>caches.match('index.html')));return}
+  // Content file: network first too, so a new page never runs against old word data.
+  if(u.pathname.endsWith('/data.js')){
+    e.respondWith(fetch(r,{cache:'no-store'}).then(res=>{if(res.ok){const cp=res.clone();caches.open(VERSION).then(c=>c.put('data.js',cp))}return res}).catch(()=>caches.match('data.js')));return}
   // Audio and icons: cache first. Safari asks for audio in byte ranges, so answer those with a 206 slice.
   const range=r.headers.get('range');
   if(range){e.respondWith((async()=>{let res=await caches.match(u.pathname.replace(/^.*?\/(audio(?:-words)?\/)/,'$1'))||await caches.match(r.url,{ignoreSearch:true});if(!res)return fetch(r);
