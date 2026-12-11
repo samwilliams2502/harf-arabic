@@ -16,7 +16,10 @@ const studied=!!(P.done&&P.done[date]&&Object.keys(P.done[date]).length);
 const due=Object.values(P.items||{}).filter(r=>r&&r.d&&r.d<=now.getTime()).length;
 if(mode==='decide'){const send=FORCE==='true'||(h>=hour&&!studied);console.log({date,localHour:h,hour,studied,due,send});out('send',send);out('date',date);process.exit(0)}
 const webpush=createRequire(process.cwd()+'/')('web-push');
-webpush.setVapidDetails('https://samwilliams2502.github.io/harf-arabic/',VAPID_PUB,process.env.VAPID_PRIVATE_KEY);
+// Tolerate a pasted secret with spaces, line breaks, quotes or '=' padding.
+const vkey=(process.env.VAPID_PRIVATE_KEY||'').replace(/[\s"'=]/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+if(!vkey){console.log('VAPID_PRIVATE_KEY secret is empty.');process.exit(1)}
+webpush.setVapidDetails('https://samwilliams2502.github.io/harf-arabic/',VAPID_PUB,vkey);
 const st=P.streak&&P.streak.n||0;
 const body=due?`${due} review${due>1?'s are':' is'} waiting. About 15 minutes keeps them fresh.`:st>1?`Keep your ${st}-day streak going with one letters test.`:'Fifteen minutes of Arabic today: one letters test.';
 const msg=JSON.stringify({title:'Harf · time for Arabic',body,url:'./'});
