@@ -333,12 +333,13 @@ body::before{background:rgba(13,20,40,.92)}
 .opt:hover,.say:hover{background:rgba(26,37,68,.62)}
 .path li{opacity:.85}
 @media(max-width:600px){
- /* iOS blurs a strip just below the status bar, so the bar sits 20px lower and the strip above it is solid */
- body::before{height:calc(env(safe-area-inset-top) + 20px);background:#0D1428}
- .appbar{top:calc(env(safe-area-inset-top) + 20px);background:rgba(13,20,40,.97)}
+ /* iOS blurs a strip just below the status bar, so the bar sits 12px lower and the strip above it is solid.
+    z-index 50 keeps the strip above the band (z 40), so nothing scrolls through it */
+ body::before{height:calc(env(safe-area-inset-top) + 12px);background:#0D1428;z-index:50}
+ .appbar{top:calc(env(safe-area-inset-top) + 12px);background:rgba(13,20,40,.97)}
  /* The band is its own layer (isolation), so lift the whole band above the page: otherwise cards scroll over the pinned menu */
  .band{z-index:40}
- .band{padding-top:96px}
+ .band{padding-top:88px}
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stats b{font-size:24px}
  .o1{width:320px;height:320px;left:-80px;top:40px}.o2{width:280px;height:280px;right:-60px;top:240px}
 }
