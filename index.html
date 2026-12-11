@@ -317,7 +317,13 @@ body::before{background:rgba(13,20,40,.92)}
 .band{background:none;overflow:visible}
 .band::before{height:520px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke-width='1.1'%3E%3Cpath stroke='rgb(147,178,255)' stroke-opacity='.22' d='M36 6l8.5 21.5L66 36l-21.5 8.5L36 66l-8.5-21.5L6 36l21.5-8.5z'/%3E%3Crect stroke='rgb(147,178,255)' stroke-opacity='.22' x='20' y='20' width='32' height='32'/%3E%3Crect stroke='rgb(147,178,255)' stroke-opacity='.22' x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3Ccircle stroke='rgb(251,191,36)' stroke-opacity='.06' cx='36' cy='36' r='9'/%3E%3Cpath stroke='rgb(251,191,36)' stroke-opacity='.06' d='M36 0v14M36 58v14M0 36h14M58 36h14'/%3E%3C/g%3E%3C/svg%3E");background-size:72px 72px;background-position:center top;background-color:#131E3E;-webkit-mask-image:linear-gradient(to bottom,#000 60%,transparent 100%);mask-image:linear-gradient(to bottom,#000 60%,transparent 100%)}
 .orb{position:absolute;border-radius:50%;filter:blur(60px);z-index:0;pointer-events:none}
-html{overflow-x:clip} /* the blurred orbs reach past the right edge; without this phones zoom out and overlays get cut off */
+html{overflow-x:clip}
+/* Quiz screen: the Today lattice and glow orbs behind the question card, fading out down the page */
+.qz{position:relative;isolation:isolate;min-height:100vh;min-height:100dvh;overflow:hidden}
+.qz::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke-width='1.1'%3E%3Cpath stroke='rgb(147,178,255)' stroke-opacity='.22' d='M36 6l8.5 21.5L66 36l-21.5 8.5L36 66l-8.5-21.5L6 36l21.5-8.5z'/%3E%3Crect stroke='rgb(147,178,255)' stroke-opacity='.22' x='20' y='20' width='32' height='32'/%3E%3Crect stroke='rgb(147,178,255)' stroke-opacity='.22' x='20' y='20' width='32' height='32' transform='rotate(45 36 36)'/%3E%3Ccircle stroke='rgb(251,191,36)' stroke-opacity='.06' cx='36' cy='36' r='9'/%3E%3Cpath stroke='rgb(251,191,36)' stroke-opacity='.06' d='M36 0v14M36 58v14M0 36h14M58 36h14'/%3E%3C/g%3E%3C/svg%3E");background-size:72px 72px;background-position:center top;-webkit-mask-image:radial-gradient(ellipse 120% 85% at 50% 0%,#000 35%,transparent 90%);mask-image:radial-gradient(ellipse 120% 85% at 50% 0%,#000 35%,transparent 90%)}
+.qz .orb{z-index:-1}.qz .o1{top:-120px;left:-10%}.qz .o2{top:40%;right:-15%}
+.o3{width:360px;height:360px;background:radial-gradient(circle,rgba(45,212,191,.16) 0%,transparent 70%);left:20%;bottom:-140px}
+/* the blurred orbs reach past the right edge; without this phones zoom out and overlays get cut off */
 .o1{width:480px;height:480px;background:radial-gradient(circle,rgba(59,130,246,.28) 0%,transparent 70%);left:15%;top:-60px}
 .o2{width:420px;height:420px;background:radial-gradient(circle,rgba(245,158,11,.22) 0%,transparent 70%);right:12%;top:20px}
 .glass{position:relative;z-index:1;background:none;border:1px solid rgba(255,255,255,.16);border-top-color:rgba(255,255,255,.28);box-shadow:inset 0 1px 1px rgba(255,255,255,.22),inset 0 -1px 1px rgba(0,0,0,.25),0 24px 48px -12px rgba(0,0,0,.65);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -1061,9 +1067,10 @@ const box=k=>(R(k)||{}).b||0;
 function initU(){if(P.u>=4)return;const idx=Math.max(-1,...L.map((l,i)=>R('L:'+l.c)?i:-1));P.u=Math.min(28,Math.max(4,(Math.floor(idx/4)+1)*4))}
 initDc(P);if(P.dc&&Object.keys(P.dc).length)totals(P);initU();
 const UL=()=>L.slice(0,P.u);
-function grade(k,ok,type,cat){const now=Date.now(),r=Object.assign({b:0,d:0,n:0,w:0},R(k));
+function grade(k,ok,type,cat,pos){const now=Date.now(),r=Object.assign({b:0,d:0,n:0,w:0},R(k));
+ if(pos){r.f=Object.assign({},r.f);if(ok)r.f[pos]=1;else delete r.f[pos]}
  if(ok){if(r.d<=now){r.b=Math.min(5,r.b+1);r.d=now+INT[r.b]}}else{r.w++;r.b=Math.max(0,r.b-2);r.d=now+INT[r.b];r.lt=type;r.lw=now}
- r.n++;r.t=now;P.items[k]=r;
+ r.c=ok?(r.c||0)+1:0;r.n++;r.t=now;P.items[k]=r;
  const c=cat||CAT[type];if(c)bumpTy(c,ok)
  const t=day();if(P.streak.day!==t)P.streak={day:t,n:P.streak.day===yest()||(P.pause||{})[weekKey()]&&P.streak.n?P.streak.n+1:1};save()}
 function confuse(a,b){if(!a||!b||a===b)return;const k=[a,b].sort().join('');const d=myDc();d.conf[k]=(d.conf[k]||0)+1;P.conf[k]=(P.conf[k]||0)+1}
@@ -1075,8 +1082,17 @@ function myDc(){initDc(P);return P.dc[DEV]=P.dc[DEV]||{conf:{},ty:{}}}
 function bumpTy(c,ok){const d=myDc(),a=d.ty[c]||[0,0];a[1]++;if(ok)a[0]++;d.ty[c]=a;const s=P.ty[c]||[0,0];s[1]++;if(ok)s[0]++;P.ty[c]=s}
 function totals(o){const conf={},ty={};for(const d of Object.values(o.dc||{})){for(const[k,v]of Object.entries(d.conf||{}))conf[k]=(conf[k]||0)+v;for(const[k,[r,n]]of Object.entries(d.ty||{})){const t=ty[k]||[0,0];t[0]+=r;t[1]+=n;ty[k]=t}}o.conf=conf;o.ty=ty;return o}
 const streak=()=>[day(),yest()].includes(P.streak.day)||(P.pause||{})[weekKey()]?P.streak.n:0;
-const known=()=>L.filter(l=>box('L:'+l.c)>=2).length;
-const ready=()=>P.u<28&&UL().every(l=>box('L:'+l.c)>=2);
+// Positional forms a letter must be recognised in before it counts as solid (item field f: {I,M,F}). Letters that never join forward look the same medial and final, so they need F only.
+const needF=l=>l.j?['I','M','F']:['F'];
+const missF=l=>{const f=(R('L:'+l.c)||{}).f||{};return needF(l).filter(p=>!f[p])};
+// A new letter (fewer than 6 answers, about two tests) is asked only in its isolated shape; after that, forms are mixed in.
+const newL=l=>{const r=R('L:'+l.c);return!r||r.n<6};
+const solidL=l=>box('L:'+l.c)>=2&&!missF(l).length;
+const known=()=>L.filter(solidL).length;
+// A met letter is strong once it is solid (box 2+), or has 3 right in a row (field c), or has never been missed in 3+ answers.
+// The next 4 unlock when every met letter is strong, so a good run brings new letters the same day; spaced reviews still decide "solid".
+const strongL=l=>{const r=R('L:'+l.c);return!!r&&(solidL(l)||(r.c||0)>=3||(!r.w&&r.n>=3))};
+const ready=()=>P.u<28&&UL().every(strongL);
 function cands(){const u=P.u,ls=UL(),c=ls.map(l=>'L:'+l.c);
  if(u>=8)ls.filter(l=>l.t).forEach(l=>SYL.forEach(s=>c.push('V:'+l.c+s.k)));
  if(u>=16)W.forEach((w,i)=>{if([...w[0]].every(ch=>!/[ء-ي]/.test(ch)||ls.some(l=>l.c===ch)))c.push('W:'+i)});
@@ -1194,10 +1210,11 @@ function letterQ(l,type,pool){const k='L:'+l.c,b={k,type,re:()=>letterQ(l,type,p
    const d=[...new Set([...shuffle([...new Set(ch)].filter(c=>c!==l.c&&c!==ch[i]).map(c=>byC[c]).filter(Boolean)),...distract(l,pool)])].filter(x=>x!==l).slice(0,3);
    return{...b,p:`Reading right to left, which is the <b>${ord}</b> letter of this word?`,word:w,ar:1,...mc(l,d,x=>x.c),after:parts}}
   return{...b,p:'Which of these letters is in this word?',word:w,ar:1,...mc(l,distract(l,pool,x=>!ch.includes(x.c)),x=>x.c),after:parts}}
- if(type==='form'){const pos=l.j?pick(['Initial','Medial','Final']):pick(['Medial','Final']);
-  return{...b,why:FORMNOTE[l.c]||l.h,p:`This letter is in its <b>${pos.toLowerCase()}</b> form. Which letter is it?`,g:forms(l)[pos],ar:1,...mc(l,distract(l,pool),x=>x.c),after:`${b.after} ${pos} form: <span class="ar">${forms(l)[pos]}</span>`}}
- if(type==='rform'){const pos=pick(['Initial','Medial','Final']);
-  return{...b,why:FORMNOTE[l.c]||l.h,p:`Which is the <b>${pos.toLowerCase()}</b> form of ${l.n} <span class="ar">${l.c}</span>?`,ar:1,...mc(l,distract(l,pool),x=>forms(x)[pos]),after:`${pos} form of ${l.n}: <span class="ar">${forms(l)[pos]}</span>`}}
+ const PN={I:'Initial',M:'Medial',F:'Final'},aimPos=(l,all)=>{const m=missF(l).map(p=>PN[p]).filter(p=>all.includes(p));return pick(m.length&&Math.random()<.75?m:all)};
+ if(type==='form'){const pos=aimPos(l,l.j?['Initial','Medial','Final']:['Medial','Final']);
+  return{...b,pos:l.j||pos!=='Initial'?(l.j?pos[0]:'F'):undefined,why:FORMNOTE[l.c]||l.h,p:`This letter is in its <b>${pos.toLowerCase()}</b> form. Which letter is it?`,g:forms(l)[pos],ar:1,...mc(l,distract(l,pool),x=>x.c),after:`${b.after} ${pos} form: <span class="ar">${forms(l)[pos]}</span>`}}
+ if(type==='rform'){const pos=aimPos(l,l.j?['Initial','Medial','Final']:['Final']);
+  return{...b,pos:l.j?pos[0]:'F',why:FORMNOTE[l.c]||l.h,p:`Which is the <b>${pos.toLowerCase()}</b> form of ${l.n} <span class="ar">${l.c}</span>?`,ar:1,...mc(l,distract(l,pool),x=>forms(x)[pos]),after:`${pos} form of ${l.n}: <span class="ar">${forms(l)[pos]}</span>`}}
  return{...b,p:`Does ${l.n} join to the letter after it?`,g:l.c,opts:['Yes, it joins','No, never'],ans:l.j?0:1,after:l.j?`${l.n} joins on both sides.`:`${l.n} is one of the six letters (ا د ذ ر ز و) that never join forward.`}}
 function sylQ(l,s){const txt=l.c+s.m+s.x,right=l.t+s.k,sim=distract(l,UL(),x=>!!x.t&&x.t!==l.t)[0];
  const w=[...new Set([...shuffle(SYL.filter(o=>o!==s)).slice(0,2).map(o=>l.t+o.k),sim.t+s.k])].filter(x=>x!==right).slice(0,3),o=shuffle([right,...w]);
@@ -1217,7 +1234,8 @@ function sunQ(c){const l=byC[c],sun=SUN.includes(c),o=['Sun letter: the l of al-
   after:sun?`Sun letter: al + ${l.t} is said “a${l.t}-${l.t}…”.`:`Moon letter: said “al-${l.t}…”.`,why:'Sun letters are made with the tongue tip: ت ث د ذ ر ز س ش ص ض ط ظ ل ن.'}}
 const pickType=(k,types)=>{const r=R(k);return r&&r.lt&&types.includes(r.lt)&&Math.random()<.5?r.lt:pick(types)};
 function qFor(k,types){const t=k[0],v=k.slice(2);
- if(t==='L')return letterQ(byC[v],pickType(k,types||qtypes()),UL());
+ if(t==='L'){const l=byC[v];if(!types&&newL(l))return letterQ(l,pickType(k,qtypes().filter(x=>!['form','rform'].includes(x))),UL());
+  if(!types&&missF(l).length&&Math.random()<.5)return letterQ(l,pick(['form','rform']),UL());return letterQ(l,pickType(k,types||qtypes()),UL())}
  if(t==='V')return sylQ(byC[v[0]],SYL.find(s=>s.k===v.slice(1)));
  if(t==='W')return wordQ(+v,pickType(k,['wread','wmean','wrev']));
  if(t==='X')return extraQ(+v);if(t==='R')return rootQ(+v);return sunQ(v)}
@@ -1229,11 +1247,12 @@ const spread=(arr,n)=>Array.from({length:n},(_,i)=>arr[i%arr.length]);
 
 /* ---------- sessions ---------- */
 let view='home',S=null,timerQ=0,tick=0;
+const QBG='<i class="orb o1" aria-hidden="true"></i><i class="orb o2" aria-hidden="true"></i><i class="orb o3" aria-hidden="true"></i>';
 function run(title,qs,again,mode,extra={}){clearInterval(tick);S={title,qs,i:0,right:0,wrong:0,miss:new Set(),log:[],again,mode,...extra};quiz()}
 function startTest(){const now=Date.now(),qs=[],later=[];let fresh=[];
  if(ready()){fresh=L.slice(P.u,P.u+4);P.u+=4;save()}
  const pool=UL();fresh=[...pool.filter(l=>!R('L:'+l.c)&&!fresh.includes(l)),...fresh].slice(0,6);
- fresh.forEach(l=>{qs.push({intro:'L',l},letterQ(l,'name',pool));shuffle(['sound','rname','rsound','form']).slice(0,fresh.length<=4?2:1).forEach(t=>later.push(letterQ(l,t,pool)))});
+ fresh.forEach(l=>{qs.push({intro:'L',l},letterQ(l,'name',pool));shuffle(['sound','rname','rsound']).slice(0,fresh.length<=4?2:1).forEach(t=>later.push(letterQ(l,t,pool)))});
  const c=cands().filter(k=>!fresh.some(l=>'L:'+l.c===k)),byB=(a,b)=>box(a)-box(b),cap={V:3,W:2,X:2,S:2,R:2};
  const due=shuffle(c.filter(k=>R(k)&&R(k).d<=now)).sort(byB),neu=shuffle(c.filter(k=>!R(k))).filter(k=>cap[k[0]]-->0),rest=shuffle(c.filter(k=>R(k)&&R(k).d>now)).sort(byB);
  const n=Math.max(6,15-qs.length/2-later.length),keys=[...new Set([...due.slice(0,Math.max(0,n-Math.min(neu.length,4))),...neu.slice(0,4),...due,...rest])].slice(0,n);
@@ -1544,14 +1563,14 @@ function letterPractice(){if(missKeys().length>=3)return['miss','Fix letter mist
 function today(){view='home';const d=(P.done||{})[day()]||{},wk=new Date().getDay(),weekend=wk===0||wk===6,kn=wordsKnown(),kd=kDue().length,gd=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).d<=Date.now()).length,st=stage();
  // Letters first: until all 28 letters are introduced, the routine is letters only. Words, grammar and speed reading join after.
  const lp=lettersPhase(),lpr=letterPractice();
- const steps=lp?[['n','Letters test','15 min',ready()?'4 new letters are ready. Meet them, then get tested.':P.u>4||dueKeys().length?`Practise the ${P.u} letters you have until they are solid. The next 4 unlock when every one is.`:'Your first 4 letters. Meet each one, then get tested on it.','test'],...(lpr?[['l',lpr[1],'10 min',lpr[2],lpr[0]]]:[])]:[['k','Word reviews','10 min','Kalima reviews first, while you are fresh. Due words, then up to 5 new.','kal'],['n','New material','15 min',ready()||dueKeys().length>3?'A letters test: '+(ready()?'4 new letters are ready.':dueKeys().length+' letter items due.'):'A grammar drill, mixed across this stage’s rules.',ready()||dueKeys().length>3?'test':'gmix'],['s','Speed reading','5 min',st===1?'90 seconds of vowelled words. Gate target: 20 at 90%.':'90 seconds of vowelled words, to keep your reading speed up.','read']];
+ const steps=lp?[['n','Letters test','15 min',ready()?'4 new letters are ready. Meet them, then get tested.':P.u>4||dueKeys().length?`Practise the ${P.u} letters you have. The next 4 unlock once you get each one right 3 times in a row (${UL().filter(strongL).length}/${P.u} there).`:'Your first 4 letters. Meet each one, then get tested on it.','test'],...(lpr?[['l',lpr[1],'10 min',lpr[2],lpr[0]]]:[])]:[['k','Word reviews','10 min','Kalima reviews first, while you are fresh. Due words, then up to 5 new.','kal'],['n','New material','15 min',ready()||dueKeys().length>3?'A letters test: '+(ready()?'4 new letters are ready.':dueKeys().length+' letter items due.'):'A grammar drill, mixed across this stage’s rules.',ready()||dueKeys().length>3?'test':'gmix'],['s','Speed reading','5 min',st===1?'90 seconds of vowelled words. Gate target: 20 at 90%.':'90 seconds of vowelled words, to keep your reading speed up.','read']];
  if(weekend&&!lp)steps.push(['w','Weekly mini-test','15 min','25 questions from the past week, no feedback until the end.','week']);
  const nxt=steps.find(s=>!d[s[0]]),allDone=!nxt;
  const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="${allDone?(lp?'test':'kal'):nxt[4]}">${allDone?(lp?'Extra letters test':'Extra word review'):'Start: '+nxt[1].toLowerCase()}</button><span class="next">${allDone?'Today’s routine is done. Anything more is a bonus.':paused()?(lp?'Pause week: a short letters test keeps them fresh.':'Pause week: just keep the word reviews ticking over.'):nxt[3]}</span></div>`;
  
  app.innerHTML=band(`Stage ${st} <small class="of">of 4</small>`,'اليَوْم',lp?'Letters first. Learn all 28, then words, grammar and speed reading join your routine.':`${STAGES[st-1][0]}. Pass the gate test to open Stage ${Math.min(4,st+1)}.`,lp?[[`${known()}/28`,'letters solid'],[`${P.u}/28`,'letters met'],[dueKeys().length,'due today'],[streak(),'day streak'+(paused()?' (paused)':'')]]:[[`${kn}/${STAGES[st-1][1]}`,'words known'],[`${known()}/28`,'letters solid'],[kd+dueKeys().length+gd,'due today'],[streak(),'day streak'+(paused()?' (paused)':'')]],cta)+
  `<main><div class="wrap"><section class="two match"><div><h2>Today’s routine</h2><p class="lead">${lp?'Letters only for now, about 15 to 25 minutes. Ticks fill in as you finish each part.':weekend?'Weekend: the usual three, plus the weekly mini-test.':'About 30 minutes. Ticks fill in as you finish each part.'}</p><div class="steps">${steps.map(([f,t,min,desc,m])=>{const up=nxt&&nxt[0]===f;return`<button class="step${d[f]?' done':''}${up?' next':''}" data-a="mode" data-m="${m}"><i aria-hidden="true">${d[f]?'✓':''}</i><span><span class="st"><b>${t}</b><em class="pill${up?' amber':''}">${min}</em></span><small class="desc">${desc}</small></span></button>`}).join('')}</div></div>
- ${lp?`<div><h2>Your letters</h2><p class="lead">A letter is solid once you get it right on two spaced reviews. When all the letters you have met are solid, the next 4 unlock.</p><div class="rows">${rowBar('Letters met',P.u/28*100,P.u+'/28')}${rowBar('Letters solid',known()/28*100,known()+'/28')}</div><p class="empty">Next: words, then grammar and short sentences. They join the routine once all 28 letters are in. You can still open the Words tab any time.</p></div>`:`<div><h2>Words known</h2><p class="lead">Words right on at least two spaced reviews, against this stage’s target.</p><div class="chartwrap">${wordChart(STAGES[st-1][1])}</div></div>`}</section>
+ ${lp?`<div><h2>Your letters</h2><p class="lead">A letter is solid once you get it right on two spaced reviews and recognise its initial, medial and final forms. New letters come faster: once you have got every letter you have met right 3 times in a row, the next 4 unlock, even on the same day.</p><div class="rows">${rowBar('Letters met',P.u/28*100,P.u+'/28')}${rowBar('Letters solid',known()/28*100,known()+'/28')}</div><p class="empty">Next: words, then grammar and short sentences. They join the routine once all 28 letters are in. You can still open the Words tab any time.</p></div>`:`<div><h2>Words known</h2><p class="lead">Words right on at least two spaced reviews, against this stage’s target.</p><div class="chartwrap">${wordChart(STAGES[st-1][1])}</div></div>`}</section>
  <section><h2>The four stages</h2><p class="lead">Each stage ends in a gate test. Pass it and the next stage opens. No fixed dates.</p><ol class="path">${STAGES.map(([t,n,dsc],i)=>`<li class="${i+1<st?'past':i+1===st?'now':''}"><span class="num">${i+1}</span><div><b>${t}</b><small>${n} words · ${dsc}</small>${i+1===st?`<div class="bar" style="margin-top:8px"><i style="width:${Math.min(100,kn/n*100)}%"></i></div>`:''}</div></li>`).join('')}</ol></section>
  <section class="two"><div>${gateBox(st,kn)}</div>
  <div><h2>Where to focus</h2>${focusList()}</div></section></div></main>`}
@@ -1625,7 +1644,7 @@ function letterCard(l){const f=forms(l),w=W.find(x=>x[0].includes(l.c));
 const INTRO_X=[['ة','tāʾ marbūṭa: word-final "a"'],['ى','alif maqṣūra: word-final "ā"'],['ء','hamza: a catch in the throat'],['أ إ','hamza on or under alif: a / i'],['ؤ ئ','hamza on wāw or yāʾ seats'],['آ','madda: ʾā'],['ال','al-, "the"'],['الشَّمْس','sun letter: ash-shams'],['ـٌ ـٍ ـً','tanween: -un, -in, -an']];
 function quiz(){view='quiz';clearTimeout(timerQ);const q=S.qs[S.i];S.done=false;
  const prog=S.timed?`<span class="clock" id="clock">${Math.max(0,Math.ceil((S.end-Date.now())/1000))}s</span><span class="grow"></span><span>${S.right} correct</span>`:`<div class="bar"><i style="width:${S.i/S.qs.length*100}%"></i></div><span>${S.i+1}/${S.qs.length}</span>`;
- const head=`<main><div class="top"><button class="btn ghost" data-a="home">Close</button>${prog}<span class="lchip-slot">${lchip()}</span></div><div class="card">`;
+ const head=`<main class="qz">${QBG}<div class="top"><button class="btn ghost" data-a="home">Close</button>${prog}<span class="lchip-slot">${lchip()}</span></div><div class="card">`;
  if(q.intro==='K'){const w=kw(q.k);app.innerHTML=head+`<p class="prompt">New word. Take it in, then you'll be tested.</p><div class="meta"><p class="word ar">${w[0]}</p><b>${w[2]}</b><p>${w[1]}${w[4]?' · '+(w[4]==='f'?'feminine':'masculine'):''}${w[5]&&w[5]!=='Your words'?' · '+w[5]:''}</p>${(s2open()||vbOf(w))&&kInfo(w)?`<p class="why">${kInfo(w)}</p>`:''}${rootLine(w[0])?`<p>${rootLine(w[0])}</p>`:''}<button class="say" data-a="say" data-x="${w[0]}">Hear it</button></div><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:18px">Got it, test me</button></div></main>`;if(!listenOff())say(w[0]);return}
  if(q.intro==='G'){P.seen['G'+q.t]=1;save();app.innerHTML=head+`<p class="prompt">New rule</p><h2>${GRULE[q.t][0]}</h2><p class="rule">${GRULE[q.t][1]}</p><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:12px">Got it, test me</button></div></main>`;return}
  if(q.intro==='L'){app.innerHTML=head+`<p class="prompt">New letter. Take it in, then you'll be tested.</p>${letterCard(q.l)}<button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:12px">Got it, test me</button></div></main>`;return}
@@ -1645,7 +1664,7 @@ function reveal(){const q=S.qs[S.i];if(!q||!q.selfMode||q.shown)return;q.shown=1
 function selfGrade(ok){const q=S.qs[S.i];if(!q||!q.shown)return;$('#selfbox .selfbtns').remove();answer(ok?q.ans:(q.ans+1)%q.opts.length)}
 function answer(i){const q=S.qs[S.i];if(S.done||!q||q.intro)return;S.done=true;const ok=i===q.ans,bs=q.selfMode?[]:app.querySelectorAll('[data-a=pick]');
  S.log.push({q,i,ok});if(!ok&&q.optL)confuse(q.optL[q.ans].c,q.optL[i].c);
- if(q.noGrade){bumpTy(q.cat,ok);save()}else grade(q.k,ok,q.type,q.cat);if(ok)S.right++;else{S.wrong++;S.miss.add(q.k)}
+ if(q.noGrade){bumpTy(q.cat,ok);save()}else grade(q.k,ok,q.type,q.cat,q.pos);if(ok)S.right++;else{S.wrong++;S.miss.add(q.k)}
  if(S.exam){bs[i].classList.add('sel');timerQ=setTimeout(nextQ,260);return}
  if(!q.selfMode){bs[q.ans].classList.add('ok');if(!ok)bs[i].classList.add('bad')}
  if(S.timed){timerQ=setTimeout(nextQ,ok?300:1200);return}
@@ -1664,11 +1683,11 @@ function summary(){view='sum';clearInterval(tick);clearTimeout(timerQ);const tot
  if(S.timed){const bk=S.mode,b=P.best[bk]||0,acc=tot?Math.round(S.right/tot*100):0;if(S.right>b&&(bk!=='read'||acc>=90))P.best[bk]=S.right;
   head=`<p class="glyph" style="font-size:72px;line-height:1.2">${S.right}</p><p>correct in ${S.secs} seconds, ${S.wrong} wrong (${acc}% accuracy).</p>`;
   if(bk==='read'){const passA=S.right>=20&&acc>=90;head+=`<p class="grade">${passA?'Gate standard: 20+ at 90%+':`Gate standard is 20 at 90%. ${S.right<20?`${20-S.right} more needed`:'Accuracy needs to reach 90%'}.`}</p>`;
-   if(S.gate==='A'){S.gA=[S.right,acc,passA];extra='';app.innerHTML=`<main><div class="card meta"><p class="prompt">${S.title}</p>${head}<div class="note">Part B is next: 40 words, no feedback until the end. You need 85%.</div><div class="nav"><button class="btn ghost" data-a="home">Stop here</button><button class="btn sun" data-a="gateB">Start part B</button></div></div></main>`;save();return}}
+   if(S.gate==='A'){S.gA=[S.right,acc,passA];extra='';app.innerHTML=`<main class="qz">${QBG}<div class="card meta"><p class="prompt">${S.title}</p>${head}<div class="note">Part B is next: 40 words, no feedback until the end. You need 85%.</div><div class="nav"><button class="btn ghost" data-a="home">Stop here</button><button class="btn sun" data-a="gateB">Start part B</button></div></div></main>`;save();return}}
   else head+=`<p class="grade">${S.right>b?(b?`New best, up from ${b}`:'First score on the board'):`Your best is ${b}`}</p>`}
  else{head=`<p class="glyph" style="font-size:72px;line-height:1.2">${pct}%</p>`;
   if(S.gate==='2A'){const passA=pct>=80,by={};S.gA=[S.right,pct,passA];S.log.forEach(({q,ok})=>{const c=q.cat||CAT[q.type];by[c]=by[c]||[0,0];by[c][1]++;if(ok)by[c][0]++});save();
-   app.innerHTML=`<main><div class="card meta"><p class="prompt">${S.title}</p>${head}<p class="grade">${passA?'Grammar standard met: 80% or better':'The gate standard is 80%'}</p><p>${S.right} of ${tot} correct.</p><div class="rows" style="text-align:start">${Object.entries(by).map(([c,[r,n]])=>rowBar(c,Math.round(r/n*100),`${r}/${n}`)).join('')}</div><div class="note">Part B is next: 40 words, no feedback until the end. You need 85%.</div><div class="nav"><button class="btn ghost" data-a="home">Stop here</button><button class="btn sun" data-a="gate2B">Start part B</button></div></div></main>`;return}
+   app.innerHTML=`<main class="qz">${QBG}<div class="card meta"><p class="prompt">${S.title}</p>${head}<p class="grade">${passA?'Grammar standard met: 80% or better':'The gate standard is 80%'}</p><p>${S.right} of ${tot} correct.</p><div class="rows" style="text-align:start">${Object.entries(by).map(([c,[r,n]])=>rowBar(c,Math.round(r/n*100),`${r}/${n}`)).join('')}</div><div class="note">Part B is next: 40 words, no feedback until the end. You need 85%.</div><div class="nav"><button class="btn ghost" data-a="home">Stop here</button><button class="btn sun" data-a="gate2B">Start part B</button></div></div></main>`;return}
   if(S.gate==='2B'){const a=S.gA||[0,0,false],pass=a[2]&&pct>=85;P.gates=P.gates||[];P.gates.push({t:Date.now(),s:2,a:[a[0],a[1]],b:pct,pass});if(pass)P.stage=Math.max(P.stage||1,3);
    head+=`<p class="grade">${pass?'Stage 2 passed. Stage 3 is open.':'Not yet'}</p><p>Part A: grammar ${a[1]}% ${a[2]?'(pass)':'(needs 80%)'}. Part B: ${pct}% ${pct>=85?'(pass)':'(needs 85%)'}.</p>`}
   if(S.gate==='B'){const a=S.gA||[0,0,false],pass=a[2]&&pct>=85;P.gates=P.gates||[];P.gates.push({t:Date.now(),a:[a[0],a[1]],b:pct,pass});if(pass)P.stage=Math.max(P.stage||1,2);
@@ -1680,7 +1699,7 @@ function summary(){view='sum';clearInterval(tick);clearTimeout(timerQ);const tot
  save();const wrong=S.log.filter(x=>!x.ok),seen=new Set(),rev=wrong.filter(x=>!seen.has(x.q.k+x.q.type)&&seen.add(x.q.k+x.q.type));
  if(rev.length)extra+=`<h2 style="margin-top:20px;text-align:start">${S.exam?'Review your wrong answers':'What to watch'}</h2><div class="rev">${rev.map(({q,i})=>`<div>${shown(q)}<p>${q.p}<small><span class="n">You: ${q.ar?`<span class="ar" style="font-size:22px">${q.opts[i]}</span>`:q.opts[i]}</span> · <span class="y">Answer: ${q.ar?`<span class="ar" style="font-size:22px">${q.opts[q.ans]}</span>`:q.opts[q.ans]}</span></small><small>${q.after}</small></p></div>`).join('')}</div><div class="note" style="text-align:start">These are now first in line for review and in Mistakes mode.</div>`;
  else if(tot)extra+='<div class="note">Clean run. These will wait longer before you see them again.</div>';
- app.innerHTML=`<main><div class="card meta"><p class="prompt">${S.title}</p>${head}${extra}<div class="nav"><button class="btn ghost" data-a="home">Home</button>${(()=>{const fm=S.mode in LETM?(missKeys().length&&'miss'):/^k|gap|kal/.test(S.mode)?(kMiss().length&&'kmiss'):/^g[a-z]/.test(S.mode)&&!S.mode.startsWith('gate')?(GTYPES.flatMap(gKeys).some(k=>R(k)&&R(k).w>0)&&'gmiss'):0;return fm&&fm!==S.mode?`<button class="btn ghost" data-a="mode" data-m="${fm}">Fix mistakes</button>`:''})()}<button class="btn" data-a="again">Go again</button></div></div></main>`}
+ app.innerHTML=`<main class="qz">${QBG}<div class="card meta"><p class="prompt">${S.title}</p>${head}${extra}<div class="nav"><button class="btn ghost" data-a="home">Home</button>${(()=>{const fm=S.mode in LETM?(missKeys().length&&'miss'):/^k|gap|kal/.test(S.mode)?(kMiss().length&&'kmiss'):/^g[a-z]/.test(S.mode)&&!S.mode.startsWith('gate')?(GTYPES.flatMap(gKeys).some(k=>R(k)&&R(k).w>0)&&'gmiss'):0;return fm&&fm!==S.mode?`<button class="btn ghost" data-a="mode" data-m="${fm}">Fix mistakes</button>`:''})()}<button class="btn" data-a="again">Go again</button></div></div></main>`}
 function showLetter(c){const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="card">${letterCard(byC[c])}<div class="nav"><span></span><button class="btn" data-a="close">Close</button></div></div>`;
  o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.append(o)}
 
