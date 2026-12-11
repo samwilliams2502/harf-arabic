@@ -289,6 +289,7 @@ a{color:#FBBF24}
 .toast{background:#F8FAFC;color:#0A0E17}
 .filters input,.filters select,.fsel,textarea,#tok{background:#111726!important;border:1px solid rgba(255,255,255,.1)!important;color:var(--ink)!important}
 .gap{color:var(--sun)}
+.gap.hl{letter-spacing:0;border-bottom:2px solid var(--sun);padding:0 2px}
 .ov{background:rgba(5,8,15,.7);z-index:60}
 .stats button.stat{font:inherit;color:inherit;text-align:start;cursor:pointer;transition:background .15s,border-color .15s}
 .stats button.stat:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22)}
@@ -677,15 +678,22 @@ const kNew=()=>KKEYS().filter(k=>!R(k));
 const kMiss=()=>KKEYS().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
 function kOthers(k,n=3){const w=kw(k),pool=KKEYS().filter(x=>x!==k&&kw(x)&&kw(x)[2]!==w[2]&&bareAr(kw(x)[0])!==bareAr(w[0])),same=pool.filter(x=>kw(x)[3]===w[3]);
  return [...new Set([...shuffle(same).slice(0,2),...shuffle(pool)])].slice(0,n).map(kw)}
-function kTypes(k){const w=kw(k),t=ttsOk()&&!listenOff()?['ken','ken','kar','klisten']:['ken','kar'];if(!s2open())return t;
+// Function words with a sentence in FS are only ever asked inside it: kcl (fill the gap, English shown) and kcm (meaning of the highlighted word).
+const fsOf=w=>w&&typeof FS!=='undefined'&&FS[w[0]]||null;
+function kTypes(k){const w=kw(k);if(k[0]==='K'&&fsOf(w))return['kcl','kcl','kcm'];const t=ttsOk()&&!listenOff()?['ken','ken','kar','klisten']:['ken','kar'];if(!s2open())return t;
  if(plOf(w))t.push('kpl','kps');if(vbOf(w)){t.push('kroot');if(kprOK(w))t.push('kpr','kpr')}return t}
 function kq(k,type){const w=kw(k);if(!w)return null;type=type||pickType(k,kTypes(k));if(type==='klisten'&&listenOff())type='ken';
+ const fs=k[0]==='K'&&fsOf(w);if(fs&&['ken','kar','klisten','kcl','kcm'].includes(type))return kqS(k,type==='ken'||type==='kcm'?'kcm':'kcl',w,fs);
  if(['kpl','kps','kpr','kroot'].includes(type))return kq2(k,type,w);
  const o=shuffle([w,...kOthers(k)]),gn=w[4]?` (${w[4]==='f'?'feminine':'masculine'})`:'',inf=s2open()?kInfo(w):'';
  const b={k,type,re:()=>kq(k,type),sayx:w[0],ans:o.indexOf(w),after:`<span class="ar">${w[0]}</span> ${w[1]}, “${w[2]}”${gn}${inf?`<span class="why">${inf}</span>`:''}${rootLine(w[0])}`};
  if(type==='kar')return{...b,p:`Which word means <b>${w[2]}</b>?`,ar:1,opts:o.map(x=>x[0])};
  if(type==='klisten')return{...b,p:'Tap the word you hear',audio:w[0],ar:1,opts:o.map(x=>x[0])};
  return{...b,p:'What does this word mean?',word:w[0],opts:o.map(x=>x[2])}}
+function kqS(k,type,w,[s,en]){const a=w[0].replace(/ـ/g,''),full=s.replace('___',a),o=shuffle([w,...kOthers(k)]);
+ const b={k,type,re:()=>kq(k,type),sayx:full,ans:o.indexOf(w),wordSm:1,after:`<span class="ar">${full}</span> ${en}<span class="why"><bdi class="ar">${w[0]}</bdi> ${w[1]}, “${w[2]}”</span>`};
+ if(type==='kcl')return{...b,p:`Fill the gap: <b>${en}</b>`,word:s.replace('___','<span class="gap">____</span>'),ar:1,opts:o.map(x=>x[0])};
+ return{...b,p:'What does the highlighted word mean here?',word:s.replace('___',`<span class="gap hl">${a}</span>`),opts:o.map(x=>x[2])}}
 // Stage 2 word questions: plurals, present stems, roots.
 function kq2(k,type,w){const b={k,type,re:()=>kq(k,type),sayx:w[0]};
  if(type==='kpl'||type==='kps'){const p=plOf(w),br=isBroken(p.pl),others=shuffle(PLKEYS().filter(x=>x!==k&&bareAr(plOf(kw(x)).pl)!==bareAr(p.pl)&&bareAr(kw(x)[0])!==bareAr(w[0]))),same=others.filter(x=>isBroken(plOf(kw(x)).pl)===br),ds=[...new Set([...same.slice(0,2),...others])].slice(0,3).map(kw);
@@ -1013,7 +1021,7 @@ const INTRO_X=[['ة','tāʾ marbūṭa: word-final "a"'],['ى','alif maqṣūra:
 function quiz(){view='quiz';clearTimeout(timerQ);const q=S.qs[S.i];S.done=false;
  const prog=S.timed?`<span class="clock" id="clock">${Math.max(0,Math.ceil((S.end-Date.now())/1000))}s</span><span class="grow"></span><span>${S.right} correct</span>`:`<div class="bar"><i style="width:${S.i/S.qs.length*100}%"></i></div><span>${S.i+1}/${S.qs.length}</span>`;
  const head=`<main class="qz">${QBG}<div class="top"><button class="btn ghost" data-a="home">Close</button>${prog}<span class="lchip-slot">${lchip()}</span></div><div class="card">`;
- if(q.intro==='K'){const w=kw(q.k);app.innerHTML=head+`<p class="prompt">New word. Take it in, then you'll be tested.</p><div class="meta"><p class="word ar">${w[0]}</p><b>${w[2]}</b><p>${w[1]}${w[4]?' · '+(w[4]==='f'?'feminine':'masculine'):''}${w[5]&&w[5]!=='Your words'?' · '+w[5]:''}</p>${(s2open()||vbOf(w))&&kInfo(w)?`<p class="why">${kInfo(w)}</p>`:''}${rootLine(w[0])?`<p>${rootLine(w[0])}</p>`:''}<button class="say" data-a="say" data-x="${w[0]}">Hear it</button></div><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:18px">Got it, test me</button></div></main>`;if(!listenOff())say(w[0]);return}
+ if(q.intro==='K'){const w=kw(q.k);app.innerHTML=head+`<p class="prompt">New word. Take it in, then you'll be tested.</p><div class="meta"><p class="word ar">${w[0]}</p><b>${w[2]}</b><p>${w[1]}${w[4]?' · '+(w[4]==='f'?'feminine':'masculine'):''}${w[5]&&w[5]!=='Your words'?' · '+w[5]:''}</p>${(s2open()||vbOf(w))&&kInfo(w)?`<p class="why">${kInfo(w)}</p>`:''}${rootLine(w[0])?`<p>${rootLine(w[0])}</p>`:''}${q.k[0]==='K'&&fsOf(w)?`<p class="ar" style="font-size:24px;margin:10px 0 2px">${fsOf(w)[0].replace('___',`<span class="gap hl">${w[0].replace(/ـ/g,'')}</span>`)}</p><p class="why">${fsOf(w)[1]} Little words like this are tested inside sentences.</p>`:''}<button class="say" data-a="say" data-x="${w[0]}">Hear it</button></div><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:18px">Got it, test me</button></div></main>`;if(!listenOff())say(w[0]);return}
  if(q.intro==='G'){P.seen['G'+q.t]=1;save();app.innerHTML=head+`<p class="prompt">New rule</p><h2>${GRULE[q.t][0]}</h2><p class="rule">${GRULE[q.t][1]}</p><button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:12px">Got it, test me</button></div></main>`;return}
  if(q.intro==='L'){app.innerHTML=head+`<p class="prompt">New letter. Take it in, then you'll be tested.</p>${letterCard(q.l)}<button class="btn sun" data-a="next" id="nx" style="width:100%;margin-top:12px">Got it, test me</button></div></main>`;return}
  if(q.intro==='V'){P.seen.vow=1;save();app.innerHTML=head+`<h2>Vowel marks</h2><p>Arabic writes short vowels as small marks above or below a letter. Beginner texts show them; news mostly leaves them out, so learn them now and you can sound out any vowelled word.</p>
