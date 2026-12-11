@@ -388,6 +388,9 @@ html{overflow-x:clip}
 .selfbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.selfbtns .btn{position:relative;min-height:52px}
 .selfbtns .k{position:absolute;top:6px;left:8px;font-size:11px;opacity:.6}
 @media(hover:none){.selfbtns .k{display:none}}
+.ov{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(8px);background:rgba(5,8,15,.9)}.ov>.card,.ov>.card:not(.glass){position:relative;background:#121a2f;-webkit-backdrop-filter:none;backdrop-filter:none}
+.ovx{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:var(--ink,#e8ecf5);font-size:22px;line-height:1;padding:0;cursor:pointer;z-index:2}.ovx:active{background:rgba(255,255,255,.16)}
+.ov>.card>:is(h1,h2,h3):first-of-type{padding-right:44px}
 </style>
 </head>
 <body>
@@ -1145,6 +1148,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
   unlock:()=>{P.u=Math.min(28,P.u+4);save();home();toast('4 more letters unlocked. Your next test introduces them.')},
   reset:()=>{if(Date.now()-resetArm<4000){P=blank();initU();save();if(ref)flush();home();toast('Progress reset')}else{resetArm=Date.now();b.textContent='Tap again to erase everything'}}
  })[a]?.()});
+// Every pop-up sheet gets an X in its top-right corner, as well as its Close button.
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1&&n.classList.contains('ov')){const c=n.querySelector(':scope>.card');if(c&&!c.querySelector(':scope>.ovx'))c.insertAdjacentHTML('afterbegin','<button class="ovx" data-a="close" aria-label="Close">&times;</button>')}}).observe(document.body,{childList:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const o=[...document.querySelectorAll('.ov')].pop();if(o)o.remove()}});
 document.addEventListener('keydown',e=>{if(view!=='quiz'||$('.ov'))return;const q=S.qs[S.i];
  if(e.target&&e.target.closest&&e.target.closest('input,textarea,select')){if(e.key==='Enter'&&e.target.id==='mnem'){e.preventDefault();saveHook()}return}
  if(q&&q.selfMode&&!S.done){if(!q.shown&&(e.key==='Enter'||e.key===' ')){e.preventDefault();reveal()}else if(q.shown&&e.key==='1')selfGrade(true);else if(q.shown&&e.key==='2')selfGrade(false);return}
