@@ -295,6 +295,10 @@ a{color:#FBBF24}
 .gap{color:var(--sun)}
 .gap.hl{letter-spacing:0;border-bottom:2px solid var(--sun);padding:0 2px}
 .ov{background:rgba(5,8,15,.7);z-index:60}
+.stats>button.stat,.stats>button.stat:first-child{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:10px 12px}
+@media(min-width:880px){.stats>button.stat{padding:10px 9px}}
+/* Overlays: keep cards clear of the iPhone status bar and home indicator; margin:auto centres short cards and lets tall ones scroll from the top */
+.ov{place-items:unset;padding:calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 20px)}.ov>.card{margin:auto}
 .stats button.stat{font:inherit;color:inherit;text-align:start;cursor:pointer;transition:background .15s,border-color .15s}
 .stats button.stat:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22)}
 .stats button.stat span::after{content:" ›";opacity:.6}
