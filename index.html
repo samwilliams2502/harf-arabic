@@ -393,6 +393,8 @@ html{overflow-x:clip}
 .ov>.card>:is(h1,h2,h3):first-of-type{padding-right:44px}
 #nx.cd{position:relative;overflow:hidden}#nx.cd::after{content:'';position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--ok);transform-origin:left;animation:cdrain var(--cd,5s) linear forwards}
 @keyframes cdrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+#nx.cd.held::after{animation-play-state:paused}
+.fb #pz{flex-basis:100%;width:100%;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 </style>
 </head>
 <body>
@@ -542,11 +544,13 @@ function importProgress(txt){let d;try{d=JSON.parse(txt)}catch(e){return toast('
  P=merge(P,d);initU();save();if(ref)flush();home();toast('Progress imported and merged.')}
 
 /* ---------- audio ---------- */
-const voice=()=>{if(!('speechSynthesis' in window))return null;const vs=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang));return vs.find(v=>/natural|online|neural|premium|enhanced/i.test(v.name))||vs.find(v=>/^ar-SA/i.test(v.lang))||vs[0]||null};
-if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+const voice=()=>{if(!('speechSynthesis' in window))return null;const vs=speechSynthesis.getVoices().filter(v=>/^ar([-_]|$)/i.test(v.lang)||/arabic|majed|maged|tarik|laila|mariam|hamed|zariyah|naayf|hoda/i.test(v.name));return vs.find(v=>/natural|online|neural|premium|enhanced/i.test(v.name))||vs.find(v=>/^ar-SA/i.test(v.lang))||vs[0]||null};
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=()=>{};speechSynthesis.getVoices()}
+// iPhone Home Screen apps often list no voices at all even when an Arabic one is installed, so Harf tries to speak with lang ar-SA anyway. If speech starts, that is remembered on this device.
+const TTSOK='harf-tts-ok',ttsWorked=()=>localStorage.getItem(TTSOK)==='1';
 // Native letter-name recordings: Ruaa GHAREEB, CC BY-SA 4.0, Wikimedia Commons (Category:Arabic pronunciation). Mapping confirmed against the speaker's own lesson page on Wikiversity. Trimmed and re-encoded.
 const REC={'ا':'Alif_A','ب':'Baaudio','ت':'Taaudio','ث':'Thaaudio','ج':'Jeemaudio','ح':'Haaudio','خ':'Khaaudio','د':'Dalaudio','ذ':'Dzalaudio','ر':'RAAUDIO','ز':'ZaiAUDIO','س':'Senaudio','ش':'Shenaudio','ص':'Sadaudio','ض':'Ddadaudio','ط':'Ttaaudio','ظ':'Dddaudio','ع':'Aaaudio','غ':'Ghaudio','ف':'Faaudio','ق':'Qafaudio','ك':'Kafaudio','ل':'Lamudio','م':'Maudio','ن':'Naudio','ه':'Haaaudio','و':'Wawaudio','ي':'Yaaudio'};
-const ttsOk=()=>!!voice();
+const ttsOk=()=>!!voice()||ttsWorked();
 // Native word recordings (Shtooka Project, CC BY 3.0 US; Lingua Libre speakers, CC BY / CC BY-SA / CC0), keyed by the vowelled word exactly as in the word lists.
 const WAUD={"بَاب": "bab.mp3", "بَيْت": "bayt.mp3", "قَلَم": "qalam.mp3", "شَمْس": "shams.mp3", "قَمَر": "qamar.mp3", "بَحْر": "bahr.mp3", "لَيْل": "layl.mp3", "مِلْح": "milh.mp3", "سُوق": "suq.mp3", "طَبِيب": "tabib.mp3", "جَمِيل": "jamil.mp3", "صَغِير": "saghir.mp3", "ذَهَب": "dhahab.mp3", "زَيْت": "zayt.mp3", "عَالَم": "aalam.mp3", "شَعْب": "shaab.mp3", "مَلِك": "malik.mp3", "وَزِير": "wazir.mp3", "جَيْش": "jaysh.mp3", "حَرْب": "harb.mp3", "نَفْط": "naft.mp3", "حُكْم": "hukm.mp3", "شَرْق": "sharq.mp3", "غَرْب": "gharb.mp3", "جَامِعَة": "jamia.mp3", "دَوْلَة": "dawla.mp3", "سِيَاسَة": "siyasa.mp3", "أَمْن": "amn.mp3", "سُؤَال": "suaal.mp3", "كِتَابٌ": "kitabun.mp3", "شُكْرًا": "shukran.mp3", "يَوْم": "yawm.mp3", "كَبِير": "kabir.mp3", "خُبْز": "khubz.mp3", "ضَيْف": "dayf.mp3", "مَدْرَسَة": "madrasa.mp3", "حُكُومَة": "hukuma.mp3", "عَلَى": "ala.mp3", "مُسْتَشْفَى": "mustashfa.mp3", "سَمَاء": "samaa.mp3", "رَئِيس": "rais.mp3", "آخِر": "akhir.mp3", "الأُمَم المُتَّحِدَة": "al-umam-al-muttahida.mp3", "كِتَاب": "kitab.mp3", "وَلَد": "walad.mp3", "بِنْت": "bint.mp3", "إِسْلَام": "islam.mp3", "نُور": "nur.mp3", "فِيل": "fil.mp3"};
 const WAUD_CREDIT=Object.keys(WAUD).length?' Word recordings: Shtooka Project (Nhaily Mustapha, Zannane Mohamed; Vion Nicolas, Heulin Frédéric), <a href="https://creativecommons.org/licenses/by/3.0/us/">CC BY 3.0 US</a>, via Wikimedia Commons; trimmed and re-encoded. Some word recordings: Lingua Libre speakers Al-jahbaḏ, AdrianAbdulBaha, AlNatiq, Khalil.rantissi, Fjmustak and Zinou2go (CC BY, CC BY-SA, CC0), via Wikimedia Commons; re-encoded.':'';
@@ -563,7 +567,7 @@ function playRec(c){if(!REC[c])return false;const a=new Audio('audio/'+REC[c]+'.
 function hear(c,x){if(!(c&&playRec(c)))say(x)}
 // Steps to install an Arabic voice, for the device in use. Shown in a panel that stays until closed (a toast vanished before it could be read).
 function voiceSteps(){const u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
- if(ios)return['iPhone / iPad',['Open <b>Settings</b>.','Go to <b>Accessibility</b> → <b>Spoken Content</b> → <b>Voices</b>.','Tap <b>Arabic</b>, pick a voice (Majed is the usual one) and tap the download button.','When it has downloaded, swipe Harf away in the app switcher and open it again.']];
+ if(ios)return['iPhone / iPad',['Open <b>Settings</b>.','Go to <b>Accessibility</b> → <b>Read &amp; Speak</b> (called <b>Spoken Content</b> on older iOS) → <b>Voices</b>.','Tap <b>Arabic</b>, pick a voice (Majed is the usual one) and tap the download button.','When it has downloaded, swipe Harf away in the app switcher and open it again.','Already have one? Just tap Hear it again: Harf tries your voice anyway and stops asking once it plays.']];
  if(/Android/.test(u))return['Android',['Open <b>Settings</b> → <b>System</b> → <b>Languages &amp; input</b> → <b>Text-to-speech output</b>.','Tap the gear next to <b>Speech Services by Google</b> → <b>Install voice data</b> → <b>Arabic</b>, and download it.','Close Harf fully and open it again.']];
  if(/Windows/.test(u))return['Windows',['Open <b>Settings</b> → <b>Time &amp; language</b> → <b>Speech</b>.','Under <b>Manage voices</b>, click <b>Add voices</b>, tick <b>Arabic</b> and install.','Close every browser window and open Harf again.','If Chrome still finds no voice, open Harf in <b>Microsoft Edge</b>, which has Arabic voices built in.']];
  if(/Macintosh/.test(u))return['Mac',['Open <b>System Settings</b> → <b>Accessibility</b> → <b>Spoken Content</b>.','Click the <b>(i)</b> next to <b>System voice</b>, find <b>Arabic</b> and download a voice.','Quit the browser and open Harf again.']];
@@ -572,8 +576,11 @@ let voiceHelpShown=false;
 function voiceHelp(why){voiceHelpShown=true;$('.ov.vh')?.remove();const[dev,st]=voiceSteps(),o=document.createElement('div');o.className='ov vh';
  o.innerHTML=`<div class="card"><h2>Turn on an Arabic voice</h2><p>${why||'This sound uses your device’s speech voice, and no Arabic voice is installed.'} Here is how to add one on ${dev}:</p><ol style="text-align:left;line-height:1.6">${st.map(x=>`<li>${x}</li>`).join('')}</ol><p class="why">Letter names and some words use real recordings, so they play without a voice.</p><div class="nav"><span></span><button class="btn" data-a="close">Got it</button></div></div>`;
  o.addEventListener('click',e=>{if(e.target===o)o.remove()});document.body.append(o)}
-function browserSay(x){const v=voice();if(!v){if(voiceHelpShown)toast('No Arabic voice yet. Tap here for the steps.',()=>voiceHelp());else voiceHelp();return}
- speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.voice=v;u.lang=v.lang;u.rate=.75;speechSynthesis.speak(u)}
+function noVoice(){localStorage.removeItem(TTSOK);if(voiceHelpShown)toast('No Arabic voice yet. Tap here for the steps.',()=>voiceHelp());else voiceHelp()}
+function browserSay(x){if(!('speechSynthesis' in window))return noVoice();const v=voice();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);if(v){u.voice=v;u.lang=v.lang}else u.lang='ar-SA';u.rate=.75;
+ if(!v){let started=false;u.onstart=()=>{started=true;localStorage.setItem(TTSOK,'1')};u.onerror=e=>{if(!started&&e.error!=='interrupted'&&e.error!=='canceled')noVoice()};
+  setTimeout(()=>{if(!started&&!speechSynthesis.speaking)noVoice()},2500)}
+ speechSynthesis.speak(u)}
 function say(x){if(WAUD[x]){const a=new Audio('audio-words/'+WAUD[x]);a.play().catch(()=>{delete WAUD[x];say(x)});return}browserSay(x)}
 // The letter's sound, said once with a short a (b → بَ "ba"). It used to say all three vowels (ba bi bu), which sounded like more than one letter.
 const sound=l=>l.c==='ا'?'آ':l.c+FA;
@@ -604,6 +611,10 @@ function letterQ(l,type,pool){const k='L:'+l.c,b={k,type,re:()=>letterQ(l,type,p
  if(type==='form'){const pos=aimPos(l,l.j?['Initial','Medial','Final']:['Medial','Final']);
   return{...b,pos:l.j||pos!=='Initial'?(l.j?pos[0]:'F'):undefined,why:FORMNOTE[l.c]||l.h,p:`This letter is in its <b>${pos.toLowerCase()}</b> form. Which letter is it?`,g:forms(l)[pos],ar:1,...mc(l,distract(l,pool),x=>x.c),after:`${b.after} ${pos} form: <span class="ar">${forms(l)[pos]}</span>`}}
  if(type==='rform'){const pos=aimPos(l,l.j?['Initial','Medial','Final']:['Final']);
+  // Harder version, 40% of the time: the same letter's other forms sit among the options, so the letter's shape alone doesn't give it away.
+  const fl=forms(l),right=fl[pos],own=shuffle(Object.values(fl).filter(f=>f!==right)).filter((f,i,a)=>a.indexOf(f)===i).slice(0,2);
+  if(own.length&&Math.random()<.4){const o=shuffle([right,...own,...distract(l,pool).map(x=>forms(x)[pos])].filter((f,i,a)=>a.indexOf(f)===i).slice(0,4));
+   return{...b,pos:l.j?pos[0]:'F',why:`${FORMNOTE[l.c]||l.h} Watch the joins: a line on the left means it joins forward, a line on the right means it joins back.`,p:`Which is the <b>${pos.toLowerCase()}</b> form of ${l.n} <span class="ar">${l.c}</span>?`,ar:1,opts:o,ans:o.indexOf(right),after:`${pos} form of ${l.n}: <span class="ar">${right}</span>`}}
   return{...b,pos:l.j?pos[0]:'F',why:FORMNOTE[l.c]||l.h,p:`Which is the <b>${pos.toLowerCase()}</b> form of ${l.n} <span class="ar">${l.c}</span>?`,ar:1,...mc(l,distract(l,pool),x=>forms(x)[pos]),after:`${pos} form of ${l.n}: <span class="ar">${forms(l)[pos]}</span>`}}
  return{...b,p:`Does ${l.n} join to the letter after it?`,g:l.c,opts:['Yes, it joins','No, never'],ans:l.j?0:1,after:l.j?`${l.n} joins on both sides.`:`${l.n} is one of the six letters (ا د ذ ر ز و) that never join forward.`}}
 function sylQ(l,s){const txt=l.c+s.m+s.x,right=l.t+s.k,sim=distract(l,UL(),x=>!!x.t&&x.t!==l.t)[0];
@@ -1094,10 +1105,16 @@ function answer(i){const q=S.qs[S.i];if(S.done||!q||q.intro)return;S.done=true;c
  if(ok)autoNext(noteOf(q.k)?7000:5000)}
 // After a right answer, move on by itself after a few seconds; the Next button drains to show the time left. Any other tap on the panel stops the countdown.
 function autoNext(ms){const nx=$('#nx');if(!nx)return;nx.classList.add('cd');nx.style.setProperty('--cd',ms+'ms');timerQ=setTimeout(nextQ,ms);
- nx.insertAdjacentHTML('beforebegin','<button class="btn ghost" id="pz" data-a="pause">Pause</button>');
- $('#fb').addEventListener('pointerdown',e=>{if(e.target.closest('#nx'))return;pauseQ()},{once:true})}
+ S.cdEnd=Date.now()+ms;nx.insertAdjacentHTML('afterend','<button class="btn ghost" id="pz">Hold to pause</button>');
+ const z=$('#pz');let held=0;
+ // Press and hold freezes the countdown; letting go after a hold carries on from where it was. A quick tap stops it for good.
+ z.addEventListener('pointerdown',e=>{e.preventDefault();if(z.disabled)return;held=Date.now();clearTimeout(timerQ);S.cdLeft=Math.max(600,S.cdEnd-Date.now());nx.classList.add('held');z.textContent='Paused while held'});
+ const up=()=>{if(!held||z.disabled)return;const long=Date.now()-held>=400;held=0;
+  if(long&&view==='quiz'&&S.done){nx.classList.remove('held');S.cdEnd=Date.now()+S.cdLeft;timerQ=setTimeout(nextQ,S.cdLeft);z.textContent='Hold to pause'}else pauseQ()};
+ z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);z.addEventListener('contextmenu',e=>e.preventDefault());
+ $('#fb').addEventListener('pointerdown',e=>{if(e.target.closest('#nx,#pz'))return;pauseQ()},{once:true})}
 // Stop the countdown so the answer can be read; Next still moves on.
-function pauseQ(){clearTimeout(timerQ);$('#nx')?.classList.remove('cd');const z=$('#pz');if(z){z.textContent='Paused';z.disabled=true}}
+function pauseQ(){clearTimeout(timerQ);$('#nx')?.classList.remove('cd','held');const z=$('#pz');if(z){z.textContent='Paused';z.disabled=true}}
 // Your memory hook under the answer; on a miss of a leech, a box to write or change it.
 function saveHook(){const q=S&&S.qs[S.i],i=$('#mnem');if(!q||!i)return;setNote(q.k,i.value);toast(i.value.trim()?'Memory hook saved. It shows whenever this comes up.':'Memory hook removed.')}
 function hookHTML(q,ok){if(!q.k||q.noGrade)return'';const n=noteOf(q.k),lc=leech(q.k);
@@ -1148,7 +1165,7 @@ function showLetter(c){const o=document.createElement('div');o.className='ov';o.
 /* ---------- events ---------- */
 let resetArm=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
- ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pause:()=>pauseQ(),pick:()=>{if(Date.now()-(S.shownAt||0)<450)return;answer(i)},remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
+ ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>{if(Date.now()-(S.shownAt||0)<450)return;answer(i)},remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
   sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w]){delete P.pause[w];thaw(Date.now())}else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
   mnem:saveHook,cwedit:()=>cwEdit(+b.dataset.i),cwsave:()=>cwSave(+b.dataset.i),cwdel:()=>cwDel(+b.dataset.i),
   freeze:()=>{if(frozen()){thaw(Date.now());home();return toast('Freeze ended. Review dates moved forward by the frozen time.')}const w=weekKey(),now=Date.now();P.pause=P.pause||{};P.pause[w]=1;P.frz={s:now,w,m:now};save();home();toast('Frozen until Monday. Your streak holds and nothing comes due.')},
