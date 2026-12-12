@@ -1091,7 +1091,10 @@ function answer(i){const q=S.qs[S.i];if(S.done||!q||q.intro)return;S.done=true;c
  if(ok)autoNext(noteOf(q.k)?7000:5000)}
 // After a right answer, move on by itself after a few seconds; the Next button drains to show the time left. Any other tap on the panel stops the countdown.
 function autoNext(ms){const nx=$('#nx');if(!nx)return;nx.classList.add('cd');nx.style.setProperty('--cd',ms+'ms');timerQ=setTimeout(nextQ,ms);
- $('#fb').addEventListener('pointerdown',e=>{if(e.target.closest('#nx'))return;clearTimeout(timerQ);nx.classList.remove('cd')},{once:true})}
+ nx.insertAdjacentHTML('beforebegin','<button class="btn ghost" id="pz" data-a="pause">Pause</button>');
+ $('#fb').addEventListener('pointerdown',e=>{if(e.target.closest('#nx'))return;pauseQ()},{once:true})}
+// Stop the countdown so the answer can be read; Next still moves on.
+function pauseQ(){clearTimeout(timerQ);$('#nx')?.classList.remove('cd');const z=$('#pz');if(z){z.textContent='Paused';z.disabled=true}}
 // Your memory hook under the answer; on a miss of a leech, a box to write or change it.
 function saveHook(){const q=S&&S.qs[S.i],i=$('#mnem');if(!q||!i)return;setNote(q.k,i.value);toast(i.value.trim()?'Memory hook saved. It shows whenever this comes up.':'Memory hook removed.')}
 function hookHTML(q,ok){if(!q.k||q.noGrade)return'';const n=noteOf(q.k),lc=leech(q.k);
@@ -1142,7 +1145,7 @@ function showLetter(c){const o=document.createElement('div');o.className='ov';o.
 /* ---------- events ---------- */
 let resetArm=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
- ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>{if(Date.now()-(S.shownAt||0)<450)return;answer(i)},remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
+ ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pause:()=>pauseQ(),pick:()=>{if(Date.now()-(S.shownAt||0)<450)return;answer(i)},remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
   sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w]){delete P.pause[w];thaw(Date.now())}else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
   mnem:saveHook,cwedit:()=>cwEdit(+b.dataset.i),cwsave:()=>cwSave(+b.dataset.i),cwdel:()=>cwDel(+b.dataset.i),
   freeze:()=>{if(frozen()){thaw(Date.now());home();return toast('Freeze ended. Review dates moved forward by the frozen time.')}const w=weekKey(),now=Date.now();P.pause=P.pause||{};P.pause[w]=1;P.frz={s:now,w,m:now};save();home();toast('Frozen until Monday. Your streak holds and nothing comes due.')},
@@ -1160,6 +1163,7 @@ document.addEventListener('keydown',e=>{if(view!=='quiz'||$('.ov'))return;const 
  if(e.target&&e.target.closest&&e.target.closest('input,textarea,select')){if(e.key==='Enter'&&e.target.id==='mnem'){e.preventDefault();saveHook()}return}
  if(q&&q.selfMode&&!S.done){if(!q.shown&&(e.key==='Enter'||e.key===' ')){e.preventDefault();reveal()}else if(q.shown&&e.key==='1')selfGrade(true);else if(q.shown&&e.key==='2')selfGrade(false);return}
  if(q&&!q.intro&&!S.done&&e.key>='1'&&e.key<='4'&&+e.key<=q.opts.length)answer(+e.key-1);
+ else if(e.key==='p'&&$('#pz'))pauseQ();
  else if((e.key==='Enter'||e.key===' ')&&$('#nx')){e.preventDefault();nextQ()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ref&&timer){clearTimeout(timer);flush()}}else if(gTok&&Date.now()-lastPull>60000&&!writing)initSync()});
 window.addEventListener('online',()=>{if(gTok)initSync()});
