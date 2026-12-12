@@ -467,10 +467,13 @@ const known=()=>L.filter(solidL).length;
 const strongL=l=>{const r=R('L:'+l.c);return!!r&&(solidL(l)||(r.c||0)>=3||(!r.w&&r.n>=3)||(r.n>=5&&(r.n-r.w)/r.n>=.8))};
 const ready=()=>P.u<28&&UL().every(strongL);
 function cands(){const u=P.u,ls=UL(),c=ls.map(l=>'L:'+l.c);
- if(u>=8)ls.filter(l=>l.t).forEach(l=>SYL.forEach(s=>c.push('V:'+l.c+s.k)));
+ // Vowel marks only go on letters that are solid in every form (Sam, Dec 2026); vowelled words only once all their letters are.
+ if(u>=8)ls.filter(l=>l.t&&solidL(l)).forEach(l=>SYL.forEach(s=>c.push('V:'+l.c+s.k)));
  if(u>=16)W.forEach((w,i)=>{if([...w[0]].every(ch=>!/[ء-ي]/.test(ch)||ls.some(l=>l.c===ch)))c.push('W:'+i)});
  if(u>=28){X.forEach((_,i)=>c.push('X:'+i));[...ORDER].forEach(ch=>c.push('S:'+ch));RL.forEach((_,i)=>c.push('R:'+i))}
- return [...new Set([...c,...Object.keys(P.items)])].filter(valid)}
+ return [...new Set([...c,...Object.keys(P.items)])].filter(valid).filter(vowOK)}
+const wordOK=a=>[...a].every(ch=>!/[ء-ي]/.test(ch)||(byC[ch]?solidL(byC[ch]):true));
+const vowOK=k=>k[0]==='V'?solidL(byC[k[2]]):k[0]==='W'&&P.u<28?wordOK(W[+k.slice(2)][0]):true;
 const valid=k=>{const t=k[0],v=k.slice(2);return t==='L'?!!byC[v]:t==='V'?!!byC[v[0]]&&!!SYL.find(s=>s.k===v.slice(1)):t==='W'?!!W[+v]:t==='X'?!!X[+v]:t==='S'?!!byC[v]:t==='R'?!!RL[+v]:false};
 const dueKeys=()=>capped(cands().filter(k=>isDue(R(k))));
 const missKeys=()=>cands().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
@@ -666,7 +669,7 @@ function startMode(m){const pool=UL();
  if((m==='listen'||m==='klisten')&&listenOff())return offToast();
  if(m==='listen'){if(!hasAudio())return voiceHelp('Listening tests need an Arabic speech voice on this device, and none is installed.');const ls=pool.length>=8?pool:L.slice(0,8);
   return run('Listening',shuffle(spread(weakFirst(ls),15)).map(l=>letterQ(l,'listen',ls)),()=>startMode('listen'),'listen')}
- if(m==='vow'){let ls=pool.filter(l=>l.t);if(ls.length<4)ls=L.slice(1,8);return run('Vowel marks',withIntros(Array.from({length:12},()=>sylQ(pick(ls),pick(SYL)))),()=>startMode('vow'),'vow')}
+ if(m==='vow'){const ls=L.filter(l=>l.t&&solidL(l));if(!ls.length)return toast('Vowel marks open once a letter is solid in all its forms. Keep going with the letters test.');return run('Vowel marks',withIntros(Array.from({length:12},()=>sylQ(pick(ls),pick(SYL)))),()=>startMode('vow'),'vow')}
  if(m==='words'){const now=Date.now(),idx=shuffle(W.map((_,i)=>i)).sort((a,b)=>((R('W:'+a)||{d:now-1}).d)-((R('W:'+b)||{d:now-1}).d)).slice(0,12);return run('Reading words',idx.map(i=>wordQ(i)),()=>startMode('words'),'words')}
  if(m==='extra'){const now=Date.now(),ks=[...X.map((_,i)=>'X:'+i),...shuffle([...ORDER]).slice(0,6).map(c=>'S:'+c)],sel=shuffle(ks).sort((a,b)=>((R(a)||{d:now-1}).d)-((R(b)||{d:now-1}).d)).slice(0,15);
   return run('Headline Arabic',withIntros(shuffle(sel).map(k=>qFor(k))),()=>startMode('extra'),'extra')}
