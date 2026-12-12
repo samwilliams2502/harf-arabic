@@ -490,7 +490,9 @@ function cands(){const u=P.u,ls=UL(),c=ls.map(l=>'L:'+l.c);
  if(u>=28){X.forEach((_,i)=>c.push('X:'+i));[...ORDER].forEach(ch=>c.push('S:'+ch));RL.forEach((_,i)=>c.push('R:'+i))}
  return [...new Set([...c,...Object.keys(P.items)])].filter(valid).filter(vowOK)}
 const wordOK=a=>[...a].every(ch=>!/[ء-ي]/.test(ch)||(byC[ch]?solidL(byC[ch]):true));
-const vowOK=k=>k[0]==='V'?solidL(byC[k[2]]):k[0]==='W'&&P.u<28?wordOK(W[+k.slice(2)][0]):true;
+// A long vowel uses a second letter (ا و ي), so that letter must be solid too (Sam, Dec 2026).
+const sylOK=s=>!!s&&(!s.x||!!byC[s.x]&&solidL(byC[s.x])),okSYL=()=>SYL.filter(sylOK);
+const vowOK=k=>k[0]==='V'?solidL(byC[k[2]])&&sylOK(SYL.find(s=>s.k===k.slice(3))):k[0]==='W'&&P.u<28?wordOK(W[+k.slice(2)][0]):true;
 const valid=k=>{const t=k[0],v=k.slice(2);return t==='L'?!!byC[v]:t==='V'?!!byC[v[0]]&&!!SYL.find(s=>s.k===v.slice(1)):t==='W'?!!W[+v]:t==='X'?!!X[+v]:t==='S'?!!byC[v]:t==='R'?!!RL[+v]:false};
 const dueKeys=()=>capped(cands().filter(k=>isDue(R(k))));
 const missKeys=()=>cands().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
@@ -633,8 +635,9 @@ function letterQ(l,type,pool){const k='L:'+l.c,b={k,type,re:()=>letterQ(l,type,p
   return{...b,pos:l.j?pos[0]:'F',why:FORMNOTE[l.c]||l.h,p:`Which is the <b>${pos.toLowerCase()}</b> form of ${l.n} <span class="ar">${l.c}</span>?`,ar:1,...mc(l,distract(l,pool),x=>forms(x)[pos]),after:`${pos} form of ${l.n}: <span class="ar">${forms(l)[pos]}</span>`}}
  return{...b,p:`Does ${l.n} join to the letter after it?`,g:l.c,opts:['Yes, it joins','No, never'],ans:l.j?0:1,after:l.j?`${l.n} joins on both sides.`:`${l.n} is one of the six letters (ا د ذ ر ز و) that never join forward.`}}
 function sylQ(l,s){const txt=l.c+s.m+s.x,right=l.t+s.k,sim=distract(l,UL(),x=>!!x.t&&x.t!==l.t)[0];
- const w=[...new Set([...shuffle(SYL.filter(o=>o!==s)).slice(0,2).map(o=>l.t+o.k),sim.t+s.k])].filter(x=>x!==right).slice(0,3),o=shuffle([right,...w]);
- return{k:'V:'+l.c+s.k,type:'syl',re:()=>sylQ(l,s),p:'How do you read this?',g:txt,opts:o,ans:o.indexOf(right),sayx:txt,after:`${l.n} + ${s.k} = ${right}`,why:s.d}}
+ const pool2=okSYL().filter(o=>o!==s),alt=pool2.length>=2?pool2:SYL.filter(o=>o!==s);
+ const w=[...new Set([...shuffle(alt).slice(0,2).map(o=>l.t+o.k),sim.t+s.k,...shuffle(SYL.filter(o=>o!==s)).map(o=>l.t+o.k)])].filter(x=>x!==right).slice(0,3),o=shuffle([right,...w]);
+ return{k:'V:'+l.c+s.k,type:'syl',re:()=>sylQ(l,s),p:'How do you read this?',g:txt,opts:o,ans:o.indexOf(right),sayx:txt,after:`<span class="ar">${l.c}</span> ${l.n} + ${s.d.split(/[ ,]/)[0].toLowerCase()}${s.x?` + <span class="ar">${s.x}</span> ${byC[s.x].n}`:''} = <span class="ar">${txt}</span> “${right}”`,why:s.d}}
 function wordQ(i,type=pick(['wread','wmean','wrev']),bare=box('W:'+i)>=3){const w=W[i],o=shuffle([w,...shuffle(W.filter(x=>x!==w)).slice(0,3)]),sh=t=>bare?strip(t):t,nb=bare?'<b>No vowel marks.</b> ':'';
  const b={k:'W:'+i,type,cat:bare?'Unvowelled':undefined,re:()=>wordQ(i,type,bare),sayx:w[0],after:`<span class="ar">${w[0]}</span> ${w[1]}, “${w[2]}”${rootLine(w[0])}`,ans:o.indexOf(w)};
  if(type==='wread')return{...b,p:nb+'How do you read this word?',word:sh(w[0]),opts:o.map(x=>x[1])};
@@ -695,7 +698,7 @@ function startMode(m){const pool=UL();
  if((m==='listen'||m==='klisten')&&listenOff())return offToast();
  if(m==='listen'){if(!hasAudio())return voiceHelp('Listening tests need an Arabic speech voice on this device, and none is installed.');const ls=pool.length>=8?pool:L.slice(0,8);
   return run('Listening',shuffle(spread(weakFirst(ls),15)).map(l=>letterQ(l,'listen',ls)),()=>startMode('listen'),'listen')}
- if(m==='vow'){const ls=L.filter(l=>l.t&&solidL(l));if(!ls.length)return toast('Vowel marks open once a letter is solid in all its forms. Keep going with the letters test.');return run('Vowel marks',withIntros(Array.from({length:12},()=>sylQ(pick(ls),pick(SYL)))),()=>startMode('vow'),'vow')}
+ if(m==='vow'){const ls=L.filter(l=>l.t&&solidL(l));if(!ls.length)return toast('Vowel marks open once a letter is solid in all its forms. Keep going with the letters test.');return run('Vowel marks',withIntros(Array.from({length:12},()=>sylQ(pick(ls),pick(okSYL())))),()=>startMode('vow'),'vow')}
  if(m==='words'){const now=Date.now(),idx=shuffle(W.map((_,i)=>i)).sort((a,b)=>((R('W:'+a)||{d:now-1}).d)-((R('W:'+b)||{d:now-1}).d)).slice(0,12);return run('Reading words',idx.map(i=>wordQ(i)),()=>startMode('words'),'words')}
  if(m==='extra'){const now=Date.now(),ks=[...X.map((_,i)=>'X:'+i),...shuffle([...ORDER]).slice(0,6).map(c=>'S:'+c)],sel=shuffle(ks).sort((a,b)=>((R(a)||{d:now-1}).d)-((R(b)||{d:now-1}).d)).slice(0,15);
   return run('Headline Arabic',withIntros(shuffle(sel).map(k=>qFor(k))),()=>startMode('extra'),'extra')}
