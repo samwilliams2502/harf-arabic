@@ -411,6 +411,11 @@ main.qz>.top{margin-bottom:14px;width:100%}
 .qz .fb{font-size:18px;padding:16px}
 .qz .fb .btn,.qz .fb .say{min-height:52px;font-size:18px;padding-left:22px;padding-right:22px}
 }
+.tvtier{margin-top:22px}.tvtier h3{font-size:16px;margin:0 0 4px}.tvtier h3 em{font-style:normal;font-size:12px;font-weight:600;color:var(--sun);margin-inline-start:8px}.tvtier.later .tvc{opacity:.6}
+.tvc .row{grid-column:1/-1;margin-top:10px}.tvc a.btn{text-decoration:none}
+.tvw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tvw .ar,.tvw bdi{font-size:20px;padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--ink)}
+.tvl>div{grid-template-columns:4.5em minmax(0,1fr) auto;align-items:start}.tvl small{display:block;color:var(--mute)}
+.tvrow{flex-wrap:nowrap}.tvrow .fl{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -431,7 +436,7 @@ const $=s=>document.querySelector(s);
 /* ---------- progress + spaced repetition ---------- */
 // Leitner boxes 0-8: now, 10 min, 1, 3, 7, 16, 35, 75 and 160 days. Boxes 6-8 (Dec 2026) stop mastered items coming back every 16 days forever.
 const KEY='harf-progress-v1',INT=[0,6e5,864e5,2592e5,6048e5,13824e5,3024e6,648e7,13824e6],MAXB=INT.length-1;
-const blank=()=>({items:{},streak:{day:'',n:0},t:0,u:0,conf:{},ty:{},hist:[],best:{},seen:{},cw:[],gates:[],pause:{},done:{},wlog:{},stage:1,open2:0,rv:{},notes:{},frz:null});
+const blank=()=>({items:{},streak:{day:'',n:0},t:0,u:0,conf:{},ty:{},hist:[],best:{},seen:{},cw:[],gates:[],pause:{},done:{},wlog:{},stage:1,open2:0,rv:{},notes:{},frz:null,tv:{}});
 let P=blank();try{P=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
@@ -544,6 +549,7 @@ function merge(a,b){const mc=mergeCw(a,b);b={...b,items:mc.items,notes:mc.notes}
  o.wlog={...(a.wlog||{})};for(const[k,v]of Object.entries(b.wlog||{}))o.wlog[k]=Math.max(o.wlog[k]||0,v);o.stage=Math.max(a.stage||1,b.stage||1);o.open2=a.open2||b.open2?1:0;o.pref=((b.pref||{}).t||0)>((a.pref||{}).t||0)?{...b.pref}:{...(a.pref||{})};o.wq=n.wq;o.wg=n.wg;
  o.rv={...(a.rv||{})};for(const[k,v]of Object.entries(b.rv||{}))o.rv[k]=Math.max(o.rv[k]||0,v);
  o.notes={...(a.notes||{})};for(const[k,v]of Object.entries(b.notes||{}))if(!o.notes[k]||(v.t||0)>(o.notes[k].t||0))o.notes[k]=v;
+ o.tv={...(a.tv||{})};for(const[k,v]of Object.entries(b.tv||{}))if(!o.tv[k]||(v.t||0)>(o.tv[k].t||0))o.tv[k]=v;
  const fa=a.frz||null,fb=b.frz||null;o.frz=fa&&fb?((fb.m||0)>(fa.m||0)?{...fb}:{...fa}):fa||fb?{...(fa||fb)}:null;return o}
 async function initSync(){if(!gTok){ref=null;setSync('Progress is saved on this device only. Turn on sync in the Sync tab to share it between phone and laptop.');return}
  if(!navigator.onLine){setSync('Offline. Progress is saved on this device and will sync when you are back online.');return}
@@ -682,7 +688,7 @@ function startSpeed(){const pool=P.u>=8?UL():L.slice(0,8);
  const gen=()=>letterQ(pick(pool),pick(['name','rname','sound','rsound','form']),pool);
  runTimed('Speed round',gen,60,'speed',startSpeed)}
 function startMode(m){const pool=UL();
- if(['kal','ken','kar','klisten','gap','kmiss','kpl','kvb'].includes(m)){if(['kpl','kvb'].includes(m)&&!s2open())return toast('Plurals and verbs open with Stage 2.');return kMode(m)}if(m[0]==='g'&&m!=='gate')return gMode(m);if(m==='read')return startRead();if(m==='gate')return stage()>=3?toast('Stage 3 is not built yet. Keep your reviews going.'):stage()===2?startGate2():startGate();if(m==='week')return weekTest();
+ if(['kal','ken','kar','klisten','gap','kmiss','kpl','kvb','ktv'].includes(m)){if(['kpl','kvb'].includes(m)&&!s2open())return toast('Plurals and verbs open with Stage 2.');return kMode(m)}if(m[0]==='g'&&m!=='gate')return gMode(m);if(m==='read')return startRead();if(m==='gate')return stage()>=3?toast('Stage 3 is not built yet. Keep your reviews going.'):stage()===2?startGate2():startGate();if(m==='week')return weekTest();
  if(m==='test')return startTest();if(m==='exam')return startExam();if(m==='speed')return startSpeed();
  if(m==='miss'){const k=missKeys().slice(0,15);if(!k.length)return toast('No mistakes on record yet. Take a test first.');return run('Mistakes',withIntros(spread(k,Math.max(k.length,8)).map(x=>qFor(x))),()=>startMode('miss'),'miss')}
  if(m==='look'){let ls=pool.filter(l=>FAM.some(f=>f.length>1&&f.includes(l.c)));if(ls.length<6)ls=L.filter(l=>FAM.some(f=>f.length>1&&f.includes(l.c)));
@@ -796,6 +802,7 @@ function kMode(m){const now=Date.now(),seen=KKEYS().filter(k=>R(k)),pool=seen.le
  if(m==='kvb'){const ks=VBKEYS(),sn=ks.filter(k=>R(k)),p=sn.length>=8?sn:[...sn,...ks.filter(k=>!R(k))].slice(0,Math.max(12,sn.length+6));
   return run('Verbs: present tense and roots',byDue(p).slice(0,15).map(k=>kq(k,pick(kprOK(kw(k))?['kpr','kpr','kroot','ken','kar']:['kroot','ken','kar']))),()=>kMode('kvb'),'kvb')}
  if(m==='gap'){const ks=byDue(GAP.map((_,i)=>'F:'+i).filter((_,i)=>gapOpen(i))).slice(0,10);return run('Gap-fill sentences',ks.map(k=>gapQ(+k.slice(2))),()=>kMode('gap'),'gap')}
+ if(m==='ktv'){const ks=tvKeys();if(!ks.length)return toast('Save some words from an episode first.');return run('Words from TV',spread(byDue(ks),Math.max(Math.min(ks.length,15),8)).map(k=>kq(k)),()=>kMode('ktv'),'ktv')}
  if(m==='kmiss'){const ks=kMiss().slice(0,15);if(!ks.length)return toast('No word mistakes on record yet.');return run('Word mistakes',spread(ks,Math.max(ks.length,8)).map(k=>kq(k)),()=>kMode('kmiss'),'kmiss')}}
 
 /* ---------- speed reading ---------- */
@@ -916,7 +923,7 @@ const MODES=[
  ['Reading','root','Roots and patterns','Find the three-letter root behind news words, and the patterns built on it.','ج-م-ع']];
 function modeExtra(id){if(id==='speed')return P.best.speed?`Best: ${P.best.speed} correct`:'';if(id==='exam')return P.best.exam?`Best mark: ${P.best.exam}%`:'';
  if(id==='miss'){const n=missKeys().length;return n?`${n} item${n>1?'s':''} to fix`:'Nothing yet'}if(id==='listen'&&!hasAudio())return'Needs an Arabic voice';return''}
-const LABEL={kpl:'Plurals',kvb:'Verbs',gi:'Iḍāfa',go:'Possessives',gv:'Present tense',gn:'Negation',gr:'Plural agreement',gate2A:'Gate 2 grammar',gate2B:'Gate 2 recall',test:'Test',exam:'Mock exam',speed:'Speed',miss:'Mistakes',look:'Lookalikes',forms:'Forms',listen:'Listening',vow:'Vowels',words:'Words',extra:'Headline',conf:'Mix-ups',snd:'Sound-alikes',spot:'In words',bare:'Unvowelled',root:'Roots',kal:'Words',ken:'Meaning',kar:'Recall',klisten:'Word listening',gap:'Gap-fill',kmiss:'Word fixes',read:'Speed read',gmix:'Grammar',gg:'Gender',gd:'This/that',gp:'Pronouns',gs:'Sentences',ga:'Agreement',gq:'Questions',gmiss:'Grammar fixes',week:'Weekly test',gateB:'Gate test'};
+const LABEL={kpl:'Plurals',kvb:'Verbs',gi:'Iḍāfa',go:'Possessives',gv:'Present tense',gn:'Negation',gr:'Plural agreement',gate2A:'Gate 2 grammar',gate2B:'Gate 2 recall',test:'Test',exam:'Mock exam',speed:'Speed',miss:'Mistakes',look:'Lookalikes',forms:'Forms',listen:'Listening',vow:'Vowels',words:'Words',extra:'Headline',conf:'Mix-ups',snd:'Sound-alikes',spot:'In words',bare:'Unvowelled',root:'Roots',kal:'Words',ken:'Meaning',kar:'Recall',klisten:'Word listening',gap:'Gap-fill',kmiss:'Word fixes',ktv:'TV words',read:'Speed read',gmix:'Grammar',gg:'Gender',gd:'This/that',gp:'Pronouns',gs:'Sentences',ga:'Agreement',gq:'Questions',gmiss:'Grammar fixes',week:'Weekly test',gateB:'Gate test'};
 const LETM={test:1,exam:1,speed:1,miss:1,look:1,forms:1,listen:1,vow:1,words:1,extra:1,conf:1,snd:1,spot:1,bare:1,root:1};
 const rowBar=(label,pct,val)=>`<div class="r"><span>${label}</span><div class="bar"><i class="${pct<50?'lo':pct<75?'mid':''}" style="width:${Math.max(2,pct)}%"></i></div><b>${val}</b></div>`;
 function letters(){view='home';clearInterval(tick);const due=dueKeys().length,st=streak(),any=Object.keys(P.items).length,rd=ready();
@@ -936,12 +943,14 @@ function letters(){view='home';clearInterval(tick);const due=dueKeys().length,st
  <div><h2>Your mix-ups</h2>${tc.length?`<div class="pairs">${tc.map(([k,n])=>`<span><bdi class="ar">${[...k].join(' ')}</bdi>×${n}</span>`).join('')}</div><button class="btn" data-a="mode" data-m="conf">Drill these</button>`:'<p class="empty">Letters you confuse with each other collect here, with a drill just for them.</p>'}</div></section>
  <div class="foot"><span>Letter recordings by Ruaa Ghareeb, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, via <a href="https://commons.wikimedia.org/wiki/Category:Arabic_pronunciation">Wikimedia Commons</a>; trimmed and re-encoded. Other audio uses your device’s text-to-speech voice.</span><span>New letters unlock when every unlocked letter is solid: right on two reviews at least 10 minutes apart.</span>${P.u<28?'<button class="btn ghost" data-a="unlock">Unlock 4 more now</button>':''}<button class="btn ghost" data-a="reset">Reset progress</button></div></div></main>`}
 /* ---------- app sections ---------- */
+const XSECS=['watch']; // pages reached from another page, not the tab bar (Watch lives under Words)
 const SECS=[['today','Today'],['letters','Letters'],['words','Words'],['grammar','Grammar'],['tests','Tests'],['sync','Sync']];
-let sec=(location.hash||'').slice(1);if(!SECS.some(s=>s[0]===sec))sec='today';
+let sec=(location.hash||'').slice(1);if(!SECS.some(s=>s[0]===sec)&&!XSECS.includes(sec))sec='today';
 const STAGES=[['Reading fluency and first words',150,'Read vowelled words fast, sun and moon letters, gender with <bdi class="ar">ة</bdi>, pronouns, this/that, sentences with no “is”, questions with <bdi class="ar">هَلْ</bdi> and <bdi class="ar">مَا</bdi>.'],['Core grammar',450,'Plurals (especially broken ones), possessive endings, the iḍāfa construction, present-tense verbs with their stem vowels, and <bdi class="ar">لَا</bdi>.'],['Verbs, roots and news',750,'Past tense, root patterns, numbers, news vocabulary.'],['Reading headlines',800,'Real headlines, unvowelled text, gist of short news items.']];
 const GATE1='Read 20 vowelled words in 90 seconds at 90% or better, then recall words at 85% or better.';
 const EMBLEM='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 1.5l2.6 4.2 4.8-1.1-1.1 4.8 4.2 2.6-4.2 2.6 1.1 4.8-4.8-1.1L12 22.5l-2.6-4.2-4.8 1.1 1.1-4.8L1.5 12l4.2-2.6-1.1-4.8 4.8 1.1z"/><circle cx="12" cy="12" r="3.2" fill="#111726"/></svg>';
-function navHTML(){return`<div class="appbar"><nav class="tabs" aria-label="Sections"><span class="brand"><i class="emb">${EMBLEM}</i>Harf <span class="ar">حرف</span></span><span class="tablist">${SECS.map(([id,t])=>`<button class="tab${sec===id?' on':''}" data-a="sec" data-s="${id}"${sec===id?' aria-current="page"':''}>${t}${id==='sync'&&syncStale()?'<i class="sdot" title="Sync has not worked for 2 days" aria-label="Sync problem"></i>':''}</button>`).join('')}</span></nav></div>`}
+const tabOn=id=>sec===id||(sec==='watch'&&id==='words');
+function navHTML(){return`<div class="appbar"><nav class="tabs" aria-label="Sections"><span class="brand"><i class="emb">${EMBLEM}</i>Harf <span class="ar">حرف</span></span><span class="tablist">${SECS.map(([id,t])=>`<button class="tab${tabOn(id)?' on':''}" data-a="sec" data-s="${id}"${tabOn(id)?' aria-current="page"':''}>${t}${id==='sync'&&syncStale()?'<i class="sdot" title="Sync has not worked for 2 days" aria-label="Sync problem"></i>':''}</button>`).join('')}</span></nav></div>`}
 function go(s){sec=s;try{history.replaceState(null,'','#'+s)}catch(e){}home();window.scrollTo(0,0)}
 const TOKEN_URL='https://github.com/settings/personal-access-tokens/new?name=Harf+sync&description=Lets+the+Harf+Arabic+app+save+your+progress+to+a+secret+gist.&expires_in=none&gists=write';
 /* ---------- daily reminder (Web Push) ----------
@@ -982,14 +991,14 @@ function syncPage(){view='home';const on=!!gTok,stale=syncStale(),ls=+lsGet('har
  ${remindHTML()}<h2 style="margin-top:28px">Install as an app</h2><p class="lead"><b>iPhone:</b> open this page in Safari, tap Share, then <b>Add to Home Screen</b>.<br><b>Android:</b> in Chrome, tap ⋮ then <b>Install app</b>.<br><b>Laptop:</b> in Chrome or Edge, click the install icon at the right of the address bar.<br>It then works offline.</p>
  <h2 style="margin-top:28px">Voice</h2><p class="lead">Letters and 31 words use native recordings. Everything else uses your device’s Arabic voice: ${voice()?`<b>${voice().name}</b>.`:'<b>none found</b>. On iPhone add one in Settings, Accessibility, Spoken Content, Voices, Arabic. On Windows add Arabic speech in Settings, Time and language, Speech.'}</p></div></section>${footHTML()}</div></main>`;
  const f=$('#impf');if(f)f.onchange=()=>{const file=f.files[0];if(file)file.text().then(importProgress)}}
-function home(){clearTimeout(timerQ);clearInterval(tick);thaw();({today,letters,words,grammar,tests,sync:syncPage}[sec]||today)()}
+function home(){clearTimeout(timerQ);clearInterval(tick);thaw();({today,letters,words,grammar,tests,sync:syncPage,watch}[sec]||today)()}
 function band(title,ar,sub,statsArr,cta){return`<header class="band"><i class="orb o1" aria-hidden="true"></i><i class="orb o2" aria-hidden="true"></i><div class="wrap glass">${navHTML()}<div class="hero2"><div><h1>${title} <span class="ar">${ar}</span></h1><p class="sub">${sub}</p></div>
  <div><div class="stats">${statsArr.map(([b,s,a])=>a?`<button class="stat" data-a="stat" data-s="${a}"><b>${b}</b><span>${s}</span></button>`:`<div><b>${b}</b><span>${s}</span></div>`).join('')}</div>${cta||''}<p class="sync" id="sync">${syncMsg}</p></div></div></div></header>`}
 const selfToggle=()=>`<div class="toggle"><div><b>Self-grade recall</b><small>For Recall (English to Arabic) and Roots: no options. Think of the answer, reveal it, then mark yourself honestly. Harder than multiple choice, and closer to real use.</small></div><button class="switch${P.pref&&P.pref.self?' on':''}" data-a="selftog" role="switch" aria-checked="${!!(P.pref&&P.pref.self)}" aria-label="Self-grade recall"><i></i></button></div>`;
 const modeCards=list=>`<div class="modes">${list.map(([id,t,d,ar,e])=>`<button class="mode" data-a="mode" data-m="${id}"><b>${t}</b><span class="ar" aria-hidden="true">${ar}</span><small>${d}</small>${e?`<em>${e}</em>`:''}</button>`).join('')}</div>`;
 const stage=()=>P.stage||1;
 function markDone(m){const d=day();P.done=P.done||{};const f=P.done[d]=P.done[d]||{};
- if(['kal','ken','kar','klisten','gap','kmiss','kpl','kvb'].includes(m))f.k=1;
+ if(['kal','ken','kar','klisten','gap','kmiss','kpl','kvb','ktv'].includes(m))f.k=1;
  if(['gi','go','gv','gn','gr','test','gmix','gg','gd','gp','gs','ga','gq','gmiss','vow','words','bare','extra','root','exam'].includes(m))f.n=1;
  if(['look','snd','forms','spot','listen','miss','conf','speed'].includes(m))f.l=1;
  if(['read','speed'].includes(m))f.s=1;if(['week','gateB','gate2B'].includes(m))f.w=1;
@@ -1040,12 +1049,13 @@ function words(){view='home';const kn=wordsKnown(),kd=kDue().length,nw=kNew().le
  ['ken','Meaning','See the Arabic, pick the English.','مَعْنَى'],['kar','Recall','See the English, pick the Arabic. Harder, and closer to real use.','تَذَكُّر'],['klisten','Listening','Hear a word, pick it.','اِسْمَعْ',ttsOk()?'':'Needs a voice'],
  ['gap','Gap-fill sentences','Pick the word that completes a short sentence. Some test gender agreement too.','___',`${GAP.length} sentences`],['read','Speed reading','90 seconds of vowelled words, with al- on some. The Stage 1 gate needs 20 at 90%.','سُرْعَة',P.best.read?`Best: ${P.best.read}`:''],['kmiss','Word mistakes','Only words you have got wrong, weakest first.','أَخْطَاء',km?`${km} to fix`:'Nothing yet'],
  ...(s2open()?[['kpl','Plurals','Singular to plural and back, including the broken plurals news is full of.','كُتُب',`${PLKEYS().length} nouns`],['kvb','Verbs','Present-tense stem vowels and roots: <bdi class="ar">كَتَبَ يَكْتُبُ</bdi>, root <bdi class="ar">ك-ت-ب</bdi>.','يَكْتُبُ',`${VBKEYS().length} verbs`]]:[])])}${s2open()?'':`<div class="row" style="margin-top:14px;align-items:center"><span class="empty" style="margin:0">Stage 2 adds the next ${KORD[1].length} most common words, plus plurals and present-tense drills. It opens when you pass the Stage 1 gate.</span><button class="btn ghost" data-a="open2">Open it early</button></div>`}${selfToggle()}</section>
+ <section><h2>Watch Arabic TV</h2><p class="lead">Log episodes of kids' TV in standard Arabic and save new words from them into your reviews. ${tvLogs().length?`${tvLogs().length} episode${tvLogs().length>1?'s':''} logged, ${tvKeys().length} TV words.`:'Starts with toddler shows; cartoons open at about 300 words.'}</p><div class="row"><button class="btn" data-a="sec" data-s="watch">Open watch log</button>${tvKeys().length?'<button class="btn ghost" data-a="mode" data-m="ktv">Test TV words</button>':''}</div></section>
  <section><h2>Word list</h2><p class="lead">${tot} words. Bars fill as each word gets solid. Tap a word to hear it.</p>
  <div class="filters"><input type="search" id="wq" placeholder="Search Arabic or English" value="${(P.wq||'').replace(/"/g,'&quot;')}" aria-label="Search words"><select id="wg" aria-label="Group"><option value="">All groups</option>${[...new Set(KKEYS().filter(k=>k[0]==='K').map(k=>kw(k)[5])),...(P.cw.some(Boolean)?['Your words']:[]),...(KKEYS().some(leech)?['Leeches']:[])].map(x=>`<option${x===g?' selected':''}>${x}</option>`).join('')}</select></div>
  <div class="wlist">${list.map(k=>{const w=kw(k),b=box(k);return`<button class="wl" data-a="say" data-x="${w[0]}"><span class="ar">${w[0]}</span><span><b>${w[2]}</b><small>${w[1]}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}${s2open()&&plOf(w)?` · pl. <bdi class="ar">${plOf(w).pl}</bdi>`:''}${vbOf(w)?` · <bdi class="ar">${vbOf(w).pr}</bdi>`:''}${vKind(w)?` · <span class="lch" style="color:#93C5FD">${VKN[vKind(w)][0].toLowerCase()}</span>`:''}${leech(k)?' · <span class="lch">Leech</span>':''}${noteOf(k)?`<br>Hook: ${esc(noteOf(k))}`:''}</small></span><i class="dots" aria-label="box ${b} of ${MAXB}">${[1,2,3,4,5].map(n=>`<s class="${n<=b?'f':''}"></s>`).join('')}</i></button>`}).join('')||'<p class="empty">No matches.</p>'}</div></section>
  <section><h2>Add your own words</h2><p class="lead">For later stages or words from your reading. One per line: <code>Arabic | transliteration | English</code>, and optionally <code>| m</code> or <code>| f</code> for gender. They join your reviews and sync by their Arabic, so words added on phone and laptop both survive.</p>
  <textarea id="imp" rows="4" class="ar-in" placeholder="سِفَارَة | sifāra | embassy"></textarea><div class="row" style="margin-top:10px"><button class="btn" data-a="import">Add words</button>${P.cw.some(Boolean)?`<span class="empty" style="margin:0;align-self:center">${P.cw.filter(Boolean).length} of your own so far.</span>`:''}</div>
- ${P.cw.some(Boolean)?`<div class="tbl cwl" style="margin-top:14px">${P.cw.map((w,i)=>w?`<div><span class="ar">${esc(w[0])}</span><span>${esc(w[2])}<small> · ${esc(w[1]||'')}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}</small></span><button class="btn ghost sm" data-a="cwedit" data-i="${i}">Edit</button></div>`:'').join('')}</div>`:''}</section>
+ ${P.cw.some(Boolean)?`<div class="tbl cwl" style="margin-top:14px">${P.cw.map((w,i)=>w?`<div><span class="ar">${esc(w[0])}</span><span>${esc(w[2])}<small> · ${esc(w[1]||'')}${w[4]?' · '+(w[4]==='f'?'fem.':'masc.'):''}${w[6]&&w[6].tv?' · from TV':''}</small></span><button class="btn ghost sm" data-a="cwedit" data-i="${i}">Edit</button></div>`:'').join('')}</div>`:''}</section>
  ${footHTML()}</div></main>`;
  const s=$('#wq');s.addEventListener('input',()=>{P.wq=s.value;clearTimeout(s._t);s._t=setTimeout(()=>{const pos=s.selectionStart;words();const n=$('#wq');n.focus();n.setSelectionRange(pos,pos)},250)});
  $('#wg').addEventListener('change',e=>{P.wg=e.target.value;words()})}
@@ -1053,10 +1063,57 @@ function cwEdit(i){const w=P.cw[i];if(!w)return;ovOpen(`<h2>Edit your word</h2><
  <label class="fl">Transliteration<input id="cwt" class="fsel" value="${esc(w[1]||'')}"></label><label class="fl">English<input id="cwe" class="fsel" value="${esc(w[2]||'')}"></label>
  <label class="fl">Gender<select id="cwg" class="fsel">${[['','Not a noun / not set'],['m','Masculine'],['f','Feminine']].map(([v,t])=>`<option value="${v}"${(w[4]||'')===v?' selected':''}>${t}</option>`).join('')}</select></label>
  <div class="row" style="margin-top:14px"><button class="btn" data-a="cwsave" data-i="${i}">Save</button><button class="btn ghost" data-a="cwdel" data-i="${i}">Delete word</button></div>`)}
-function cwSave(i){const w=P.cw[i];if(!w)return;const e=$('#cwe').value.trim();if(!e)return toast('The English can’t be empty.');P.cw[i]=[w[0],$('#cwt').value.trim(),e,w[4]!==$('#cwg').value&&$('#cwg').value?'n':w[3]||'n',$('#cwg').value,w[5]||'Your words',{t:Date.now()}];save();$('.ov.st')?.remove();words();toast('Saved.')}
-function cwDel(i){const w=P.cw[i];if(!w)return;P.cwdel=P.cwdel||{};P.cwdel[w[0]]=Date.now();P.cw[i]=null;delete P.items['C:'+i];if(P.notes)delete P.notes['C:'+i];save();$('.ov.st')?.remove();words();toast('Deleted on every device once it syncs.')}
-function importWords(){const t=$('#imp').value,added=[];for(const line of t.split('\n')){const p=line.split('|').map(s=>s.trim());if(p.length>=3&&p[0]&&p[2]&&KI[p[0]]==null&&!P.cw.some(w=>w&&w[0]===p[0])){const g=/^f/i.test(p[3]||'')?'f':/^m/i.test(p[3]||'')?'m':'';const w=[p[0],p[1],p[2],'n',g,'Your words',{t:Date.now()}];P.cw.push(w);if(P.cwdel)delete P.cwdel[p[0]];added.push(w)}}
+function cwSave(i){const w=P.cw[i];if(!w)return;const e=$('#cwe').value.trim();if(!e)return toast('The English can’t be empty.');P.cw[i]=[w[0],$('#cwt').value.trim(),e,w[4]!==$('#cwg').value&&$('#cwg').value?'n':w[3]||'n',$('#cwg').value,w[5]||'Your words',{...(w[6]||{}),t:Date.now()}];save();$('.ov.st')?.remove();home();toast('Saved.')}
+function cwDel(i){const w=P.cw[i];if(!w)return;P.cwdel=P.cwdel||{};P.cwdel[w[0]]=Date.now();P.cw[i]=null;delete P.items['C:'+i];if(P.notes)delete P.notes['C:'+i];save();$('.ov.st')?.remove();home();toast('Deleted on every device once it syncs.')}
+/* Parse "Arabic | transliteration | English | m/f" lines into P.cw. meta goes into the 7th field (e.g. {tv: log id}).
+   Returns {added, have} (Arabic strings; have = already in Harf). Shared by Words → Add your own and the Watch log. */
+function addWordLines(t,meta={}){const added=[],have=[];for(const line of t.split('\n')){const p=line.split('|').map(s=>s.trim());if(p.length<3||!p[0]||!p[2])continue;
+  if(KI[p[0]]!=null||P.cw.some(w=>w&&w[0]===p[0])){have.push(p[0]);continue}
+  const g=/^f/i.test(p[3]||'')?'f':/^m/i.test(p[3]||'')?'m':'';P.cw.push([p[0],p[1],p[2],'n',g,'Your words',{...meta,t:Date.now()}]);if(P.cwdel)delete P.cwdel[p[0]];added.push(p[0])}
+ return{added,have}}
+function importWords(){const{added}=addWordLines($('#imp').value);
  save();words();toast(added.length?`Added ${added.length} word${added.length>1?'s':''}. They’ll appear in your next review.`:'Nothing added. Use: Arabic | transliteration | English')}
+/* ---------- Watch log (Dec 2026) ----------
+   P.tv = {id: {s: TV show id or '', n: show name if not in TV, ep, d: 'YYYY-MM-DD', min, u: 0-3 understood, note, w: [Arabic saved], t: ms, x: 1 when deleted}}.
+   Merged per id, newer t wins, so a delete (x) syncs too. Words saved from an episode go into P.cw with {tv: id} in the 7th field. */
+const UND=['Almost nothing','A few words','The gist','Most of it'];
+const tvShow=e=>TV.find(s=>s.id===e.s)||{n:e.n||'Other show',ar:''};
+const tvLogs=()=>Object.entries(P.tv||{}).filter(([,e])=>e&&!e.x).sort((a,b)=>(b[1].d||'').localeCompare(a[1].d||'')||(b[1].t||0)-(a[1].t||0));
+function tvKeys(){const ks=new Set();(P.cw||[]).forEach((w,i)=>{if(w&&w[6]&&w[6].tv)ks.add('C:'+i)});const open=new Set(KKEYS());
+ for(const[,e]of tvLogs())for(const a of e.w||[])if(KI[a]!=null&&open.has('K:'+KI[a]))ks.add('K:'+KI[a]);return[...ks]}
+const ytURL=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+function watch(){view='home';const logs=tvLogs(),kn=wordsKnown(),wk=day(new Date(Date.now()-6*864e5)),mins=logs.filter(([,e])=>e.d>=wk).reduce((n,[,e])=>n+(+e.min||0),0),tk=tvKeys(),
+  last=logs.slice(0,5),avg=last.length?Math.round(last.reduce((n,[,e])=>n+(+e.u||0),0)/last.length):-1,cnt={};logs.forEach(([,e])=>{cnt[e.s]=(cnt[e.s]||0)+1});
+ const cta=`<div class="cta"><button class="btn sun big" data-a="tvlog">Log an episode</button>${tk.length?`<button class="btn ghost" data-a="mode" data-m="ktv">Test TV words</button>`:''}<span class="next">${tk.length?`${tk.length} word${tk.length>1?'s':''} from TV in your reviews.`:'Save a few new words from each episode and Harf tests you on them.'}</span></div>`;
+ app.innerHTML=band('Watch','شَاهِدْ','Log the Arabic TV you watch and save new words from it straight into your reviews. Standard Arabic (fuṣḥā) only for now: dialect will muddle what you are building.',
+  [[logs.length,'episodes'],[mins,'min this week'],[tk.length,'TV words'],[avg<0?'–':['Little','Words','Gist','Most'][avg],'understood lately']],cta)+
+ `<main><div class="wrap"><section><h2>What to watch</h2><p class="lead">You know ${kn} words. Shows are grouped by how many you need before they stop being noise. Watching above your level is fine for fun, but log what you understood honestly.</p>
+ ${TVT.map(([t,min,blurb],ti)=>`<div class="tvtier${kn<min?' later':''}"><h3>${t}${kn<min?` <em>${min-kn} words to go</em>`:ti?' <em>Open</em>':''}</h3><p class="lead">${blurb}</p><div class="modes">${TV.filter(s=>s.tier===ti).map(s=>`<div class="mode tvc"><b>${s.n}</b><span class="ar" aria-hidden="true">${s.ar}</span><small>${s.why}</small><div class="row"><a class="btn ghost sm" href="${ytURL(s.q)}" target="_blank" rel="noopener">Find on YouTube</a><button class="btn sm" data-a="tvlog" data-s="${s.id}">Log episode</button></div>${cnt[s.id]?`<em>Logged ${cnt[s.id]} time${cnt[s.id]>1?'s':''}</em>`:''}</div>`).join('')}</div></div>`).join('')}</section>
+ <section><h2>How to get the most from it</h2><div class="rules">
+  <details><summary>Watch one episode three times</summary><p>First for the story, second with a pause whenever a word repeats, third without stopping. Repetition is what turns sound into words.</p></details>
+  <details><summary>Save three to five words, not twenty</summary><p>Pick words you heard more than once and can picture. Type them as <code>Arabic | transliteration | English</code>; a dictionary such as Almaany or Wiktionary gives the vowels. They join your normal reviews and sync like any word you add.</p></details>
+  <details><summary>Stay in fuṣḥā</summary><p>Check the first minute: <bdi class="ar">مَاذَا</bdi>, <bdi class="ar">الْآنَ</bdi> and full case endings mean standard Arabic; <bdi class="ar">إِيش</bdi>, <bdi class="ar">دِلْوَقْتِي</bdi> or <bdi class="ar">هَلَّق</bdi> mean dialect, so skip it. Ahlan Simsim and most Egyptian cartoons are dialect.</p></details>
+  <details><summary>Arabic subtitles beat English ones</summary><p>If a video has Arabic captions, turn them on: you practise reading at the same time. English subtitles pull your attention off the Arabic.</p></details></div></section>
+ <section><h2>Your log</h2>${logs.length?`<div class="tbl tvl">${logs.map(([id,e])=>{const s=tvShow(e);return`<div><span>${esc(new Date(e.d+'T12:00').toLocaleDateString([],{day:'numeric',month:'short'}))}</span><span><b>${esc(s.n)}</b>${e.ep?` · ${esc(e.ep)}`:''}<small>${e.min?`${+e.min} min · `:''}${UND[+e.u||0]}${e.note?` · ${esc(e.note)}`:''}</small>${(e.w||[]).length?`<span class="tvw">${e.w.map(a=>`<button class="ar" data-a="say" data-x="${esc(a)}">${esc(a)}</button>`).join('')}</span>`:''}</span><button class="btn ghost sm" data-a="tvlog" data-i="${id}">Edit</button></div>`}).join('')}</div>`:'<p class="empty">Nothing logged yet. Start with ten minutes of Iftah Ya Simsim or Baraem and log it here.</p>'}</section>
+ ${footHTML()}</div></main>`}
+function tvEdit(id,sid){const e=id&&P.tv[id]||{s:sid||(tvLogs()[0]||[,{}])[1].s||(tvLogs().length?'':TV[0].id),d:day(),min:15,u:1,w:[]},other=!e.s;
+ const o=ovOpen(`<h2>${id?'Edit episode':'Log an episode'}</h2>
+ <label class="fl">Show<select id="tvs" class="fsel">${TV.map(s=>`<option value="${s.id}"${e.s===s.id?' selected':''}>${s.n}</option>`).join('')}<option value=""${other?' selected':''}>Other…</option></select></label>
+ <label class="fl" id="tvnl"${other?'':' hidden'}>Show name<input id="tvn" class="fsel" value="${esc(e.n||'')}" placeholder="Must be in fuṣḥā"></label>
+ <label class="fl">Episode or title<input id="tvep" class="fsel" value="${esc(e.ep||'')}" placeholder="Episode 3, or the video title"></label>
+ <div class="row tvrow"><label class="fl">Date<input id="tvd" type="date" class="fsel" value="${esc(e.d||day())}"></label><label class="fl">Minutes<input id="tvm" type="number" min="1" max="600" inputmode="numeric" class="fsel" value="${+e.min||''}"></label></div>
+ <label class="fl">How much did you understand?<select id="tvu" class="fsel">${UND.map((u,i)=>`<option value="${i}"${(+e.u||0)===i?' selected':''}>${u}</option>`).join('')}</select></label>
+ ${(e.w||[]).length?`<p class="fl">Words saved from it<span class="tvw">${e.w.map(a=>`<bdi class="ar">${esc(a)}</bdi>`).join('')}</span></p>`:''}
+ <label class="fl">${(e.w||[]).length?'More new words':'New words'}, one per line: Arabic | transliteration | English | m/f<textarea id="tvw" rows="3" class="ar-in" placeholder="قِطّ | qiṭṭ | cat | m"></textarea></label>
+ <label class="fl">Note<input id="tvnote" class="fsel" value="${esc(e.note||'')}" placeholder="Optional"></label>
+ <div class="row" style="margin-top:14px"><button class="btn" data-a="tvsave" data-i="${id||''}">Save</button>${id?`<button class="btn ghost" data-a="tvdel" data-i="${id}">Delete entry</button>`:''}</div>`);
+ o.querySelector('#tvs').addEventListener('change',ev=>{o.querySelector('#tvnl').hidden=!!ev.target.value})}
+function tvSave(id){const s=$('#tvs').value,n=($('#tvn').value||'').trim();if(!s&&!n)return toast('Give the show a name.');
+ id=id||'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const old=P.tv[id]||{},{added,have}=addWordLines($('#tvw').value,{tv:id});
+ P.tv=P.tv||{};P.tv[id]={s,n:s?'':n,ep:$('#tvep').value.trim(),d:$('#tvd').value||day(),min:Math.max(0,Math.min(600,+$('#tvm').value||0)),u:+$('#tvu').value||0,note:$('#tvnote').value.trim(),w:[...new Set([...(old.w||[]),...added,...have])],t:Date.now()};
+ save();$('.ov.st')?.remove();watch();toast(added.length?`Logged. ${added.length} new word${added.length>1?'s':''} added to your reviews${have.length?`; ${have.length} already in Harf`:''}.`:have.length?`Logged. ${have.length===1?'That word is':'Those words are'} already in Harf.`:'Logged.')}
+function tvDel(id){if(!P.tv[id])return;P.tv[id]={x:1,t:Date.now()};save();$('.ov.st')?.remove();watch();toast('Entry deleted. Its words stay in your reviews.')}
+
 
 function grammar(){view='home';const cats=GACT().map(t=>[t,P.ty[GCAT[t]]]),gd=capped(GTYPES.flatMap(gKeys).filter(k=>isDue(R(k)))).length,gm=GTYPES.flatMap(gKeys).filter(k=>R(k)&&R(k).w>0).length;
  const cta=`<div class="cta"><button class="btn sun big" data-a="mode" data-m="gmix">Grammar test</button><span class="next">${gd?`${gd} grammar items due. The test puts them first, then mixes every rule.`:'A mixed test across every rule you have open. A short rule card appears the first time you meet each one.'}</span></div>`;
@@ -1186,6 +1243,7 @@ let resetArm=0;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;
  ({home:()=>{clearTimeout(timerQ);home()},mode:()=>startMode(b.dataset.m),letter:()=>showLetter(b.dataset.c),close:()=>b.closest('.ov').remove(),say:()=>say(b.dataset.x),hear:()=>hear(b.dataset.c,b.dataset.x),pick:()=>{if(Date.now()-(S.shownAt||0)<450)return;answer(i)},remindon:remindOn,remindoff:remindOff,copygid:()=>navigator.clipboard.writeText(gId).then(()=>toast('Gist ID copied.')),stat:()=>({solid:statSolid,met:statMet,due:statDue,streak:statStreak,words:()=>{sec='words';location.hash='words';home()}})[b.dataset.s](),demote:()=>demote(b.dataset.c),nolisten:listenPause,listenon:listenOn,next:nextQ,again:()=>S.again(),
   sec:()=>go(b.dataset.s),gateB:()=>gateB(S.gA),gate2B:()=>gate2B(S.gA),open2:()=>{P.open2=1;save();home();toast('Stage 2 is open: new words, plurals, verbs and five grammar drills.')},import:importWords,pause:()=>{P.pause=P.pause||{};const w=weekKey();if(P.pause[w]){delete P.pause[w];thaw(Date.now())}else P.pause[w]=1;save();home();toast(paused()?'This week is paused. Your streak holds.':'Pause lifted.')},
+  tvlog:()=>tvEdit(b.dataset.i,b.dataset.s),tvsave:()=>tvSave(b.dataset.i),tvdel:()=>tvDel(b.dataset.i),
   mnem:saveHook,cwedit:()=>cwEdit(+b.dataset.i),cwsave:()=>cwSave(+b.dataset.i),cwdel:()=>cwDel(+b.dataset.i),
   freeze:()=>{if(frozen()){thaw(Date.now());home();return toast('Freeze ended. Review dates moved forward by the frozen time.')}const w=weekKey(),now=Date.now();P.pause=P.pause||{};P.pause[w]=1;P.frz={s:now,w,m:now};save();home();toast('Frozen until Monday. Your streak holds and nothing comes due.')},
   reveal,selfok:()=>selfGrade(true),selfmiss:()=>selfGrade(false),selftog:()=>{P.pref=P.pref||{};P.pref.self=!P.pref.self;P.pref.t=Date.now();save();home();toast(P.pref.self?'Self-grade recall is on for Recall and Roots.':'Back to multiple choice.')},
@@ -1207,7 +1265,7 @@ document.addEventListener('keydown',e=>{if(view!=='quiz'||$('.ov'))return;const 
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(ref&&timer){clearTimeout(timer);flush()}}else if(gTok&&Date.now()-lastPull>60000&&!writing)initSync()});
 window.addEventListener('online',()=>{if(gTok)initSync()});
 window.addEventListener('pagehide',()=>{if(ref&&timer){clearTimeout(timer);flush()}});
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SECS.some(x=>x[0]===h)&&h!==sec&&view!=='quiz'){sec=h;home()}});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if((SECS.some(x=>x[0]===h)||XSECS.includes(h))&&h!==sec&&view!=='quiz'){sec=h;home()}});
 home();initSync();
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden&&reg)reg.update().catch(()=>{})})}).catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol!=='file:'){let reloaded=false;const hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl||reloaded||view==='quiz')return;reloaded=true;location.reload()})}
