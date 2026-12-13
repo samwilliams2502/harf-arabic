@@ -827,3 +827,21 @@ const FS={
 'جِدًّا':['الْبَيْت كَبِير ___','The house is very big.'],
 'فَوْقَ':['الصُّورَة ___ الْبَاب','The picture is above the door.'],
 'خَلْفَ':['الْحَدِيقَة ___ الْبَيْت','The garden is behind the house.']};
+
+/* Watch log (Dec 2026): recommended Arabic TV for a beginner, all in Modern Standard Arabic (fuṣḥā), in three tiers.
+   TVT = [label, words known to unlock, blurb]. TV entries: {id, n: name, ar, tier: 0-2, why, q: YouTube search}.
+   Entry ids are stored in P.tv logs, so never rename an id; append new shows. */
+const TVT=[['Now: toddler level',0,'Slow, repetitive, picture-led. You will catch single words, not sentences. That is the point at this stage.'],
+ ['From about 300 words: MSA cartoons',300,'Classic cartoons dubbed into standard Arabic. Plots carry you when the words don\'t.'],
+ ['From about 600 words: documentary narration',600,'Adult MSA, read slowly over pictures. The bridge to news.']];
+const TV=[
+ {id:'iftah',n:'Iftah Ya Simsim',ar:'اِفْتَحْ يَا سِمْسِم',tier:0,why:'The Arabic Sesame Street, in simple fuṣḥā (1979 original and the 2015 revival). Not Ahlan Simsim, which is Levantine dialect.',q:'افتح يا سمسم'},
+ {id:'baraem',n:'Baraem',ar:'بَرَاعِم',tier:0,why:'Al Jazeera\'s preschool channel: songs, letters and numbers, all in standard Arabic.',q:'قناة براعم'},
+ {id:'adam',n:'Adam wa Mishmish',ar:'آدَم وَمِشْمِش',tier:0,why:'Short animated songs on colours, animals and numbers. Check each clip is fuṣḥā; a few are dialect.',q:'آدم ومشمش'},
+ {id:'rhymes',n:'Fuṣḥā nursery songs',ar:'أَنَاشِيد بِالْفُصْحَى',tier:0,why:'Kids\' songs (anāshīd) in standard Arabic. Search with <bdi class="ar">الفصحى</bdi> so dialect songs drop out.',q:'اناشيد اطفال بالفصحى'},
+ {id:'adnan',n:'Adnan wa Lina',ar:'عَدْنَان وَلِينَا',tier:1,why:'Future Boy Conan in its famous MSA dub. Simple adventure plot and clear voices.',q:'عدنان ولينا الحلقة 1'},
+ {id:'majid',n:'Captain Majid',ar:'الْكَابْتِن مَاجِد',tier:1,why:'Captain Tsubasa in MSA. Football gives you lots of repeated, predictable lines.',q:'الكابتن ماجد الحلقة 1'},
+ {id:'conan',n:'Detective Conan',ar:'الْمُحَقِّق كُونَان',tier:1,why:'Spacetoon\'s MSA dub. More talk than the others, so save it for the top of this tier.',q:'المحقق كونان مدبلج الحلقة 1'},
+ {id:'jeem',n:'Jeem TV',ar:'جِيم',tier:1,why:'Al Jazeera\'s channel for older kids: cartoons, science and quiz shows in standard Arabic.',q:'قناة جيم'},
+ {id:'aljdoc',n:'Al Jazeera Documentary',ar:'الْجَزِيرَة الْوَثَائِقِيَّة',tier:2,why:'Narrated in slow, formal MSA with lots of politics and history vocabulary. Close to news register.',q:'الجزيرة الوثائقية'},
+ {id:'dwdoc',n:'DW Arabic documentaries',ar:'وَثَائِقِيَّات DW عَرَبِيَّة',tier:2,why:'German broadcaster\'s Arabic service. Clear newsreader MSA on world affairs.',q:'DW عربية وثائقي'}];
