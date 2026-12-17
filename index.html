@@ -495,10 +495,13 @@ function cands(){const u=P.u,ls=UL(),c=ls.map(l=>'L:'+l.c);
  if(u>=16)W.forEach((w,i)=>{if([...w[0]].every(ch=>!/[ء-ي]/.test(ch)||ls.some(l=>l.c===ch)))c.push('W:'+i)});
  if(u>=28){X.forEach((_,i)=>c.push('X:'+i));[...ORDER].forEach(ch=>c.push('S:'+ch));RL.forEach((_,i)=>c.push('R:'+i))}
  return [...new Set([...c,...Object.keys(P.items)])].filter(valid).filter(vowOK)}
+// Word questions wait until WMIN letters are solid (three full batches, Sam Dec 2026: words at 16 met / 4 solid was far too early),
+// and then only use words whose every letter is solid. Before that a word like باب is guessed from one familiar letter, not read.
+const WMIN=12,wordsOpen=()=>P.u>=28||known()>=WMIN;
 const wordOK=a=>[...a].every(ch=>!/[ء-ي]/.test(ch)||(byC[ch]?solidL(byC[ch]):true));
 // A long vowel uses a second letter (ا و ي), so that letter must be solid too (Sam, Dec 2026).
 const sylOK=s=>!!s&&(!s.x||!!byC[s.x]&&solidL(byC[s.x])),okSYL=()=>SYL.filter(sylOK);
-const vowOK=k=>k[0]==='V'?solidL(byC[k[2]])&&sylOK(SYL.find(s=>s.k===k.slice(3))):k[0]==='W'&&P.u<28?wordOK(W[+k.slice(2)][0]):true;
+const vowOK=k=>k[0]==='V'?solidL(byC[k[2]])&&sylOK(SYL.find(s=>s.k===k.slice(3))):k[0]==='W'&&P.u<28?wordsOpen()&&wordOK(W[+k.slice(2)][0]):true;
 const valid=k=>{const t=k[0],v=k.slice(2);return t==='L'?!!byC[v]:t==='V'?!!byC[v[0]]&&!!SYL.find(s=>s.k===v.slice(1)):t==='W'?!!W[+v]:t==='X'?!!X[+v]:t==='S'?!!byC[v]:t==='R'?!!RL[+v]:false};
 const dueKeys=()=>capped(cands().filter(k=>isDue(R(k))));
 const missKeys=()=>cands().filter(k=>R(k)&&R(k).w>0).sort((a,b)=>box(a)-box(b)||(R(b).lw||0)-(R(a).lw||0));
@@ -616,7 +619,10 @@ function distract(l,pool,f=()=>true,soundFirst=false){const ok=x=>x&&x!==l&&f(x)
  const fam=soundFirst?[...sa,...sa,...fam0]:[...fam0,...sa];
  const cf=Object.entries(P.conf).filter(([k])=>k.includes(l.c)).sort((a,b)=>b[1]-a[1]).map(([k])=>byC[[...k].find(c=>c!==l.c)]).filter(ok);
  for(const x of [...(soundFirst?fam.slice(0,3):shuffle(fam).slice(0,2)),...cf.slice(0,2),...shuffle(pool.length>4?pool:L),...shuffle(L)])if(ok(x)&&!out.includes(x)&&out.length<3)out.push(x);return out}
-function mc(right,wrong,lab){const o=shuffle([right,...wrong]);return{opts:o.map(lab),ans:o.indexOf(right),optL:o}}
+// How an option string looks on screen: a non-joining letter (ا د ذ ر ز و) is drawn the same isolated, initial, medial or final, so the joiner marks don't count.
+const look=t=>{const b=String(t).replace(/\u200d/g,'');return[...b].length===1&&byC[b]&&!byC[b].j?b:String(t)};
+// Wrong options that would look identical to the right one, or to each other, are dropped.
+function mc(right,wrong,lab){const seen=new Set([look(lab(right))]);wrong=wrong.filter(x=>{const v=look(lab(x));if(seen.has(v))return false;seen.add(v);return true});const o=shuffle([right,...wrong]);return{opts:o.map(lab),ans:o.indexOf(right),optL:o}}
 const qtypes=()=>{const t=['name','rname','sound','rsound','form','rform'];if(hasAudio())t.push('listen');if(P.u>=8)t.push('spot');return t};
 function letterQ(l,type,pool){const k='L:'+l.c,b={k,type,re:()=>letterQ(l,type,pool),sayx:l.a,after:`<span class="ar">${l.c}</span> is ${l.n}, sound “${l.s}”.`,why:l.h};
  if(type==='name')return{...b,p:'Which letter is this?',g:l.c,...mc(l,distract(l,pool),x=>x.n)};
@@ -636,8 +642,9 @@ function letterQ(l,type,pool){const k='L:'+l.c,b={k,type,re:()=>letterQ(l,type,p
   return{...b,pos:l.j||pos!=='Initial'?(l.j?pos[0]:'F'):undefined,why:FORMNOTE[l.c]||l.h,p:`This letter is in its <b>${pos.toLowerCase()}</b> form. Which letter is it?`,g:forms(l)[pos],ar:1,...mc(l,distract(l,pool),x=>x.c),after:`${b.after} ${pos} form: <span class="ar">${forms(l)[pos]}</span>`}}
  if(type==='rform'){const pos=aimPos(l,l.j?['Initial','Medial','Final']:['Final']);
   // Harder version, 40% of the time: the same letter's other forms sit among the options, so the letter's shape alone doesn't give it away.
-  const fl=forms(l),right=fl[pos],own=shuffle(Object.values(fl).filter(f=>f!==right)).filter((f,i,a)=>a.indexOf(f)===i).slice(0,2);
-  if(own.length&&Math.random()<.4){const o=shuffle([right,...own,...distract(l,pool).map(x=>forms(x)[pos])].filter((f,i,a)=>a.indexOf(f)===i).slice(0,4));
+  // Letters that never join forward (ا د ذ ر ز و) look the same in every position, so their own forms are never offered: two options would look identical (Sam, Dec 2026).
+  const fl=forms(l),right=fl[pos],own=l.j?shuffle(Object.values(fl).filter(f=>look(f)!==look(right))).filter((f,i,a)=>a.findIndex(g=>look(g)===look(f))===i).slice(0,2):[];
+  if(own.length&&Math.random()<.4){const o=shuffle([right,...own,...distract(l,pool).map(x=>forms(x)[pos])].filter((f,i,a)=>a.findIndex(g=>look(g)===look(f))===i).slice(0,4));
    return{...b,pos:l.j?pos[0]:'F',why:`${FORMNOTE[l.c]||l.h} Watch the joins: a line on the left means it joins forward, a line on the right means it joins back.`,p:`Which is the <b>${pos.toLowerCase()}</b> form of ${l.n} <span class="ar">${l.c}</span>?`,ar:1,opts:o,ans:o.indexOf(right),after:`${pos} form of ${l.n}: <span class="ar">${right}</span>`}}
   return{...b,pos:l.j?pos[0]:'F',why:FORMNOTE[l.c]||l.h,p:`Which is the <b>${pos.toLowerCase()}</b> form of ${l.n} <span class="ar">${l.c}</span>?`,ar:1,...mc(l,distract(l,pool),x=>forms(x)[pos]),after:`${pos} form of ${l.n}: <span class="ar">${forms(l)[pos]}</span>`}}
  return{...b,p:`Does ${l.n} join to the letter after it?`,g:l.c,opts:['Yes, it joins','No, never'],ans:l.j?0:1,after:l.j?`${l.n} joins on both sides.`:`${l.n} is one of the six letters (ا د ذ ر ز و) that never join forward.`}}
@@ -675,13 +682,19 @@ const spread=(arr,n)=>Array.from({length:n},(_,i)=>arr[i%arr.length]);
 let view='home',S=null,timerQ=0,tick=0;
 const QBG='<i class="orb o1" aria-hidden="true"></i><i class="orb o2" aria-hidden="true"></i><i class="orb o3" aria-hidden="true"></i>';
 function run(title,qs,again,mode,extra={}){clearInterval(tick);S={title,qs,i:0,right:0,wrong:0,miss:new Set(),log:[],again,mode,...extra};quiz()}
+// Due reviews: weakest box first; within a box, letters before words before everything else, vowel marks last.
+const tyR=k=>({L:0,W:1,X:2,S:2,R:2,V:3})[k[0]]??2;
 function startTest(){const now=Date.now(),qs=[],later=[];let fresh=[];
  if(ready()){fresh=L.slice(P.u,P.u+4);P.u+=4;save()}
  const pool=UL();fresh=[...pool.filter(l=>!R('L:'+l.c)&&!fresh.includes(l)),...fresh].slice(0,6);
  fresh.forEach(l=>{qs.push({intro:'L',l},letterQ(l,'name',pool));shuffle(['sound','rname','rsound']).slice(0,fresh.length<=4?2:1).forEach(t=>later.push(letterQ(l,t,pool)))});
- const c=cands().filter(k=>!fresh.some(l=>'L:'+l.c===k)),byB=(a,b)=>box(a)-box(b),cap={V:3,W:2,X:2,S:2,R:2};
- const due=shuffle(capped(c.filter(k=>isDue(R(k))))).sort(byB),neu=shuffle(c.filter(k=>!R(k))).filter(k=>cap[k[0]]-->0),rest=shuffle(c.filter(k=>R(k)&&!isDue(R(k)))).sort(byB);
- const n=Math.max(6,15-qs.length/2-later.length),keys=[...new Set([...due.slice(0,Math.max(0,n-Math.min(neu.length,4))),...neu.slice(0,4),...due,...rest])].slice(0,n);
+ const c=cands().filter(k=>!fresh.some(l=>'L:'+l.c===k)),byB=(a,b)=>box(a)-box(b),learning=P.u<28||UL().some(l=>!solidL(l)),cap={V:learning?1:2,W:2,X:2,S:2,R:2};
+ const due=shuffle(capped(c.filter(k=>isDue(R(k))))).sort((a,b)=>byB(a,b)||tyR(a)-tyR(b)),neu=shuffle(c.filter(k=>!R(k))).filter(k=>cap[k[0]]-->0),rest=shuffle(c.filter(k=>R(k)&&!isDue(R(k)))).sort(byB);
+ const n=Math.max(6,15-qs.length/2-later.length),order=[...new Set([...due.slice(0,Math.max(0,n-Math.min(neu.length,4))),...neu.slice(0,4),...due,...rest])];
+ // Mix (Sam, Dec 2026): letters come first, vowel marks stay a small share (2 of ~15 while letters are still being learned, 3 after) and words at most 4.
+ // Anything over its share waits for the next test, unless there is nothing else to ask.
+ const tc={V:learning?2:3,W:4},cnt={},keys=[],over=[];for(const k of order){if(keys.length>=n)break;const t=k[0];if(tc[t]!=null&&(cnt[t]||0)>=tc[t]){over.push(k);continue}cnt[t]=(cnt[t]||0)+1;keys.push(k)}
+ keys.push(...over.slice(0,n-keys.length));
  run(fresh.length?`Test · ${fresh.length} new letter${fresh.length>1?'s':''}`:'Test',[...qs,...withIntros(shuffle([...keys.map(k=>qFor(k)),...later]))],startTest,'test')}
 function startExam(){const g={};shuffle(cands()).forEach(k=>(g[k[0]]=g[k[0]]||[]).push(k));const gs=Object.values(g),c=[];if(g.L)gs.push(g.L,g.L);for(let i=0;c.length<25&&i<200;i++){const a=gs[i%gs.length];if(a.length)c.push(a.shift());else if(gs.every(x=>!x.length))break}const keys=shuffle(spread(c,25));run('Mock exam',withIntros(keys.map(k=>qFor(k))).filter(q=>!q.intro),startExam,'exam',{exam:1})}
 function startSpeed(){const pool=P.u>=8?UL():L.slice(0,8);
@@ -698,6 +711,7 @@ function startMode(m){const pool=UL();
  if(m==='snd'){let ls=pool.filter(l=>SND.some(s=>s.includes(l.c)&&[...s].some(c=>c!==l.c&&pool.includes(byC[c]))));if(ls.length<4)ls=L.filter(l=>SND.some(s=>s.includes(l.c)));
   const ty=hasAudio()?['listen','listen','sound','rsound','rname']:['sound','rsound','rname'];return run('Sound-alikes',shuffle(spread(weakFirst(ls),15)).map(l=>letterQ(l,pick(ty),ls)),()=>startMode('snd'),'snd')}
  if(m==='spot'){const ls=pool.length>=8?pool:L.slice(0,12);return run('Letters in words',shuffle(spread(weakFirst(ls),15)).map(l=>letterQ(l,'spot',ls)),()=>startMode('spot'),'spot')}
+ if((m==='words'||m==='bare')&&P.u<28&&!wordsOpen())return toast(`Words open once ${WMIN} letters are solid. You have ${known()}. Keep going with the letters test.`);
  if(m==='bare'){const now=Date.now(),due=k=>(R(k)||{d:now-1}).d,ks=shuffle([...W.map((_,i)=>'W:'+i),...XBARE.map(i=>'X:'+i)]).sort((a,b)=>due(a)-due(b)).slice(0,12);
   return run('Unvowelled reading',ks.map(k=>k[0]==='W'?wordQ(+k.slice(2),pick(['wread','wmean','wmean']),true):extraQ(+k.slice(2),true)),()=>startMode('bare'),'bare')}
  if(m==='root'){const now=Date.now(),due=k=>(R(k)||{d:now-1}).d,ks=shuffle(RL.map((_,i)=>'R:'+i)).sort((a,b)=>due(a)-due(b)).slice(0,12);
@@ -706,7 +720,7 @@ function startMode(m){const pool=UL();
  if(m==='listen'){if(!hasAudio())return voiceHelp('Listening tests need an Arabic speech voice on this device, and none is installed.');const ls=pool.length>=8?pool:L.slice(0,8);
   return run('Listening',shuffle(spread(weakFirst(ls),15)).map(l=>letterQ(l,'listen',ls)),()=>startMode('listen'),'listen')}
  if(m==='vow'){const ls=L.filter(l=>l.t&&solidL(l));if(!ls.length)return toast('Vowel marks open once a letter is solid in all its forms. Keep going with the letters test.');return run('Vowel marks',withIntros(Array.from({length:12},()=>sylQ(pick(ls),pick(okSYL())))),()=>startMode('vow'),'vow')}
- if(m==='words'){const now=Date.now(),idx=shuffle(W.map((_,i)=>i)).sort((a,b)=>((R('W:'+a)||{d:now-1}).d)-((R('W:'+b)||{d:now-1}).d)).slice(0,12);return run('Reading words',idx.map(i=>wordQ(i)),()=>startMode('words'),'words')}
+ if(m==='words'){const now=Date.now(),idx=shuffle(W.map((_,i)=>i).filter(i=>P.u>=28||wordOK(W[i][0]))).sort((a,b)=>((R('W:'+a)||{d:now-1}).d)-((R('W:'+b)||{d:now-1}).d)).slice(0,12);return run('Reading words',idx.map(i=>wordQ(i)),()=>startMode('words'),'words')}
  if(m==='extra'){const now=Date.now(),ks=[...X.map((_,i)=>'X:'+i),...shuffle([...ORDER]).slice(0,6).map(c=>'S:'+c)],sel=shuffle(ks).sort((a,b)=>((R(a)||{d:now-1}).d)-((R(b)||{d:now-1}).d)).slice(0,15);
   return run('Headline Arabic',withIntros(shuffle(sel).map(k=>qFor(k))),()=>startMode('extra'),'extra')}
  if(m==='conf'){const ls=[...new Set(topConf().flatMap(([k])=>[...k]))].map(c=>byC[c]).filter(Boolean);if(ls.length<2)return;
